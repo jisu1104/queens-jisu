@@ -54,6 +54,12 @@
       --inner-line: rgba(215, 212, 238, 0.12);
     }
 
+    .lang-btn.active {
+      background: var(--accent);
+      color: #FFFFFF;
+      border-color: transparent;
+    }
+
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
@@ -1246,6 +1252,14 @@
       </div>
 
       <div class="setting-section">
+        <div class="setting-label">🌐 언어 / Language</div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn lang-btn" data-lang="ko" data-no-i18n type="button" style="flex:1;">한국어</button>
+          <button class="btn lang-btn" data-lang="en" data-no-i18n type="button" style="flex:1;">English</button>
+        </div>
+      </div>
+
+      <div class="setting-section">
         <div class="setting-label">🎨 블럭 색상 스타일</div>
         <div class="palette-grid" id="paletteGrid"></div>
       </div>
@@ -1332,7 +1346,7 @@
             <div class="tut-card-icon">⚙️</div>
             <div>
               <strong>다크 모드 &amp; 숨김 테마</strong><br>
-              로즈 레드 외에 눈이 편안한 <strong>숨김 테마</strong>를 설정에서 언제든 바꿀 수 있습니다.
+              기본 테마 외에 눈이 편안한 <strong>숨김 테마</strong>를 설정에서 언제든 바꿀 수 있습니다.
             </div>
           </div>
         </div>
@@ -1419,9 +1433,11 @@
       function getPuzzleConfig(modeQ, diffKey) {
         const { N, Q } = MODE_BASE[modeQ];
         if (Q === 1) {
-          if (diffKey === "easy")   return { N, Q, diffKey, minReg: 2, maxReg: 16, maxRow: 5, forbidForced: false };
-          if (diffKey === "medium") return { N, Q, diffKey, minReg: 3, maxReg: 14, maxRow: 4, forbidForced: false };
-          return                           { N, Q, diffKey, minReg: 4, maxReg: 14, maxRow: 4, forbidForced: true };
+          // 1개 모드: 예전 조건(구역 크기 2~16, 한 줄 집중 4~5)은 조건을 만족하는 퍼즐이 거의 안 나와
+          // 대부분 고정 예비 퍼즐로 대체됐다. 구역 크기 제한을 넓혀 난이도별 퍼즐이 실제로 만들어지게 한다.
+          if (diffKey === "easy")   return { N, Q, diffKey, minReg: 1, maxReg: 20, maxRow: 9, forbidForced: false };
+          if (diffKey === "medium") return { N, Q, diffKey, minReg: 2, maxReg: 20, maxRow: 7, forbidForced: false };
+          return                           { N, Q, diffKey, minReg: 2, maxReg: 22, maxRow: 7, forbidForced: false };
         }
         if (Q === 2) {
           if (diffKey === "easy")   return { N, Q, diffKey, minReg: 3, maxReg: 16, maxRow: 5, forbidForced: false };
@@ -2355,8 +2371,11 @@
           const score = (stats.tier3Count === 0 ? 10 : 0) + (stats.tier2Count >= 1 ? 5 : 0) + (stats.step0Queens <= Q * 2 ? 3 : 0);
           return { exact, score };
         }
-        const exact = stats.step0Queens === 0 && (stats.tier2Count + stats.tier3Count >= 1);
-        const score = (stats.step0Queens === 0 ? 10 : 0) + Math.min(stats.tier2Count + stats.tier3Count, 6);
+        // 1개 모드의 '매우 어려움'은 가정 후 모순 찾기(3단계 추론)가 3번 이상 필요한 퍼즐만 인정한다.
+        const exact = Q === 1
+          ? (stats.step0Queens === 0 && stats.tier3Count >= 3)
+          : (stats.step0Queens === 0 && (stats.tier2Count + stats.tier3Count >= 1));
+        const score = (stats.step0Queens === 0 ? 10 : 0) + Math.min(stats.tier2Count + stats.tier3Count, 6) + (Q === 1 ? Math.min(stats.tier3Count, 3) * 2 : 0);
         return { exact, score };
       }
 
@@ -4132,6 +4151,198 @@
         }
       } catch (e) {}
     })();
+  </script>
+  <script>
+  /* ===== 언어 설정 / Language setting (ko, en) ===== */
+  (function () {
+    const LANG_KEY = "queens_master_lang_v1";
+    const KR = /[가-힣]/;
+    const DIFF = { "쉬움": "Easy", "중간": "Medium", "매우 어려움": "Very hard" };
+    const NAMES = { "라벤더": "Lavender", "민트": "Mint", "연분홍": "Pink", "하늘": "Sky", "연보라": "Lilac", "청록 안개": "Teal mist", "아이리스": "Iris", "연초록": "Light green", "로즈": "Rose", "진라벤더": "Deep lavender", "유칼립투스": "Eucalyptus", "라일락": "Violet", "얼음 파랑": "Ice blue" };
+    const d = k => DIFF[k] || k;
+    const nm = k => NAMES[k] || k;
+    const D = {
+      "👑 퀸즈 마스터": "👑 Queens Master",
+      "👑 1개 모드": "👑 1-Queen mode", "👑 2개 모드": "👑 2-Queen mode", "👑 3개 모드": "👑 3-Queen mode",
+      "🌱 쉬움": "🌱 Easy", "⚡ 중간": "⚡ Medium", "🔥 매우 어려움": "🔥 Very hard",
+      "↩ 되돌리기": "↩ Undo", "↪ 앞으로 가기": "↪ Redo", "↺ 초기화": "↺ Reset",
+      "💡 힌트 (": "💡 Hint (", "✨ 새 게임": "✨ New game",
+      "퀸즈 마스터!": "Queens Master!", "🎉 새 퍼즐 도전하기": "🎉 Try a new puzzle",
+      "⚙️ 게임 설정": "⚙️ Game settings", "🌙 다크 모드": "🌙 Dark mode",
+      "어두운 배경으로 눈의 피로를 줄입니다.": "Reduces eye strain with a dark background.",
+      "🌐 언어 / Language": "🌐 Language",
+      "🎨 블럭 색상 스타일": "🎨 Block color style",
+      "💜 라벤더 + 민트 (기본)": "💜 Lavender + Mint (default)",
+      "차분한 보라 · 민트 · 하늘색 계열": "Calm violet, mint and sky blue",
+      "🫥 숨김 테마": "🫥 Hidden theme", "배경과 어우러지는 은은한 톤": "Subtle tones that blend into the background",
+      "📥 이 게임 HTML 파일로 저장 (queens-master.html)": "📥 Save this game as an HTML file (queens-master.html)",
+      "📖 퀸즈 마스터 튜토리얼": "📖 Queens Master tutorial",
+      "1. 아무 칸이나 눌러 👑이 막는 범위를 확인해 보세요!": "1. Tap any cell to see what a 👑 blocks!",
+      "➡️ 가로줄 1개씩": "➡️ One per row", "⬇️ 세로줄 1개씩": "⬇️ One per column", "🎨 색 구역 1개씩": "🎨 One per color region", "🚫 대각선 포함 인접 금지": "🚫 No touching, diagonals included",
+      "3×3 칸을 눌러 👑을 옮겨보세요! 빨간 × 칸에는 다른 👑을 둘 수 없어요.": "Tap the 3×3 cells to move the 👑! No other 👑 can go on a red × cell.",
+      "2. 조작법 3가지 직접 체험하기": "2. Try the 3 controls",
+      "빈 칸을 길게 드래그해 × 채우기": "Drag across empty cells to fill ×",
+      "× 칸(맨 아랫줄)에서 드래그해 × 지우기": "Drag across × cells (bottom row) to erase ×",
+      "칸을 2번 탭해 👑 놓기 (자동 × 확인!)": "Tap a cell twice to place 👑 (watch the auto ×!)",
+      "↺ 체험판 초기화": "↺ Reset practice",
+      "3. 미니 4×4 퍼즐 직접 풀어보기!": "3. Solve a mini 4×4 puzzle!",
+      "각 가로줄·세로줄·색 구역마다 👑을": "Place a 👑 in every row, column and color region,",
+      "1개씩": "exactly one each,", "배치해 완성해 보세요.": "to complete the puzzle.",
+      "막히면 아래 '연습 힌트'를 눌러보세요!": "Stuck? Tap 'Practice hint' below!",
+      "💡 연습 힌트": "💡 Practice hint", "↺ 다시 풀기": "↺ Try again",
+      "4. 실전 플레이 꿀팁!": "4. Tips for real play!",
+      "똑똑한 힌트 보기": "Smart hints",
+      "파란 점선": "Blue dotted lines", "은 근거가 되는 구역/줄,": " mark the regions/lines that justify the hint,",
+      "노란 테두리(👑?/×?)": "yellow outline (👑?/×?)", "는 확정 가능한 칸을 알려줍니다.": " shows the cell that can be confirmed.",
+      "1·2·3퀸 모드 & 난이도": "1·2·3-Queen modes & difficulty",
+      "처음엔": "You start in", "1개 모드(쉬움)": "1-Queen mode (Easy)",
+      "로 시작하며, 2개·3개(13×13)와 중간·매우 어려움까지 자유롭게 도전하세요!": ", and can freely try 2 or 3 queens (13×13) and Medium or Very hard!",
+      "다크 모드 & 숨김 테마": "Dark mode & Hidden theme",
+      "로즈 레드 외에 눈이 편안한": "Besides the default theme, the eye-friendly", "기본 테마 외에 눈이 편안한": "Besides the default theme, the eye-friendly",
+      "를 설정에서 언제든 바꿀 수 있습니다.": " can be switched anytime in Settings.",
+      "이전": "Back", "다음 →": "Next →", "게임 시작하기 🎉": "Start playing 🎉",
+      "🎉 모든 규칙을 완벽히 만족했습니다! 퀸즈 마스터!": "🎉 All rules satisfied! Queens Master!",
+      "탭: × → 👑 → 취소 · 빈 칸 드래그: × 채우기 · × 드래그: × 지우기": "Tap: × → 👑 → clear · Drag over empty cells: fill × · Drag over ×: erase",
+      "준비 완료! 빈 칸 드래그로 × 채우기, × 드래그로 × 지우기!": "Ready! Drag over empty cells to fill ×, drag over × to erase!",
+      "자동으로 표시된 ×는 해당 👑을 취소하면 함께 사라집니다.": "An auto-marked × disappears when you remove its 👑.",
+      "이전 단계로 되돌렸습니다.": "Went back one step.", "앞으로 다시 실행했습니다.": "Redid the step.", "보드를 초기화했습니다.": "Board reset.",
+      "💡 더 이상 추론할 칸이 없거나 이미 완성에 근접했습니다!": "💡 No more cells can be deduced, or you are already close to done!",
+      "🎉 완벽해요! 이제 실전 게임을 즐길 준비가 되었습니다!": "🎉 Perfect! You are ready for the real game!",
+      "⚠️ 같은 줄·구역 또는 인접한 칸에 👑이 겹쳤어요!": "⚠️ Two 👑 share a line or region, or touch each other!",
+      "⚠️ 잘못 배치된 👑 또는 ×가 없는지 확인하고 다시 풀기를 눌러보세요!": "⚠️ Check for a wrongly placed 👑 or × and tap 'Try again'!",
+      "현재 창에서는 자동 다운로드가 제한되어 있습니다. 코드 블록을 복사해 queens-master.html로 저장해 주세요.": "Automatic download is restricted in this window. Please copy the code block and save it as queens-master.html.",
+      "숨김 테마": "Hidden theme",
+      "파란 점선 구역": "Blue dotted region", "동일 구역": "Same region", "인접한 퀸 충돌": "Adjacent queens clash",
+      "💡 노란 칸에 👑/× 시": "💡 Trying 👑/× on the yellow cell:",
+      "에 👑 1자리가 남아 노란 칸이 👑으로 확정됩니다!": " has only 1 spot left for 👑, so the yellow cell must be 👑!",
+      "의 남은 칸 배치상 노란 칸에는 반드시 👑이 들어가야 합니다!": "'s remaining cells force a 👑 into the yellow cell!",
+      "의 👑을 어디에 두더라도 노란 칸이 막히므로 ×가 확정됩니다!": ": wherever its 👑 goes, the yellow cell gets blocked, so it must be ×!",
+      "에 퀸을 놓을 수 없게 되므로 노란 칸은 ×가 확정됩니다!": " could no longer hold a queen, so the yellow cell must be ×!",
+      "을 채울 수 없게 되므로 노란 칸은 👑이 확정됩니다!": " could no longer be filled, so the yellow cell must be 👑!",
+      "노란 칸에 👑을 두면 모순이 생겨 ×가 확정됩니다!": "A 👑 on the yellow cell causes a contradiction, so it must be ×!",
+      "노란 칸을 ×로 막으면 모순이 생겨 👑이 확정됩니다!": "Blocking the yellow cell with × causes a contradiction, so it must be 👑!",
+      "남은 경우의 수를 모두 따져보면 노란 칸이 👑으로 확정됩니다!": "Checking every remaining possibility, the yellow cell must be 👑!",
+      "남은 경우의 수를 모두 따져보면 노란 칸은 ×로 확정됩니다!": "Checking every remaining possibility, the yellow cell must be ×!",
+      "놓인 퀸 / 목표 퀸": "Placed / target queens", "경과 시간": "Elapsed time", "튜토리얼": "Tutorial", "설정": "Settings",
+      "퀸 개수 선택": "Choose queen count", "난이도 선택": "Choose difficulty", "퀸즈 퍼즐 보드": "Queens puzzle board", "닫기": "Close"
+    };
+    // 문장 속에 숫자·이름이 들어가는 문구
+    const reasonEn = r => {
+      let m;
+      if ((m = r.match(/^가로줄 (\d+) \((\d+)개 초과\)$/))) return `Row ${m[1]} (over ${m[2]})`;
+      if ((m = r.match(/^세로줄 (\d+) \((\d+)개 초과\)$/))) return `Column ${m[1]} (over ${m[2]})`;
+      if ((m = r.match(/^동일 구역 \((\d+)개 초과\)$/))) return `Same region (over ${m[1]})`;
+      if ((m = r.match(/^(.+) 구역 \((\d+)개 초과\)$/))) return `${nm(m[1])} region (over ${m[2]})`;
+      return D[r] || r;
+    };
+    const tailEn = t => {
+      if (D[t]) return D[t];
+      const m = t.match(/^에 남은 퀸 (\d+)개를 배치하려면 노란 칸은 ×가 되어야 합니다!$/);
+      return m ? ` needs ${m[1]} more queens, so the yellow cell must be ×!` : null;
+    };
+    const R = [
+      [/^💡 (?:(노란 칸에 👑\/× 시) )?(.+?)((?:에|의|을) .+)$/, m => {
+        const tl = tailEn(m[3]); if (!tl) return null;
+        return "💡 " + (m[1] ? D["💡 " + m[1]].replace(/^💡\s*/, "") + " " : "") + trText(m[2]) + tl;
+      }],
+      [/^(\d+)×(\d+) · 구역당 (\d+)개 · (.+)$/, m => `${m[1]}×${m[2]} · ${m[3]} per region · ${d(m[4])}`],
+      [/^(\d+)×(\d+) · 총 (\d+)개$/, m => `${m[1]}×${m[2]} · ${m[3]} total`],
+      [/^(\d+)×(\d+) \((\d+)퀸 · (.+)\) 퍼즐 생성 중\.\.\.$/, m => `Generating ${m[1]}×${m[2]} (${m[3]}-queen · ${d(m[4])}) puzzle...`],
+      [/^논리로 풀 수 있는 (.+) 난이도 퍼즐을 생성 중입니다\.\.\.$/, m => `Generating a logically solvable ${d(m[1])} puzzle...`],
+      [/^검증된 예비 퍼즐을 불러왔습니다\. 👑 (\d+)개씩 배치하세요!$/, m => `Loaded a verified backup puzzle. Place ${m[1]} 👑 in each row, column and region!`],
+      [/^드래그로 × (\d+)칸을 지웠습니다\.$/, m => `Erased ${m[1]} × by dragging.`],
+      [/^드래그로 × (\d+)칸을 채웠습니다\.$/, m => `Filled ${m[1]} × by dragging.`],
+      [/^규칙 위반: (.+)$/, m => "Rule violation: " + m[1].split(" · ").map(reasonEn).join(" · ")],
+      [/^(\d+)개를 모두 놓았지만 아직 부족한 줄이나 구역이 있습니다\.$/, m => `All ${m[1]} are placed, but some rows or regions are still short.`],
+      [/^(\d+)×(\d+) \((\d+)퀸 · (.+)\) · 시간: (.+) · 힌트: (\d+)회$/, m => `${m[1]}×${m[2]} (${m[3]}-queen · ${d(m[4])}) · Time: ${m[5]} · Hints: ${m[6]}`],
+      [/^💡 먼저 규칙 위반 퀸을 수정해 주세요: (.+)$/, m => "💡 Fix the rule-breaking queens first: " + m[1].split(" · ").map(reasonEn).join(" · ")],
+      [/^💡 표시된 퀸\((\d+)개\)이 있으면 완성할 수 없어 먼저 수정해야 합니다\.$/, m => `💡 The ${m[1]} highlighted queen(s) make it unsolvable. Fix them first.`],
+      [/^💡 잘못 표시된 ×\((\d+)개\) 때문에 완성할 수 없습니다\. 강조된 칸을 확인하세요!$/, m => `💡 ${m[1]} wrongly marked × make it unsolvable. Check the highlighted cells!`],
+      [/^\((\d+)행 (\d+)열\)에 👑을 두면 빨간 칸들이 모두 막힙니다!$/, m => `A 👑 at (row ${m[1]}, column ${m[2]}) blocks all the red cells!`],
+      [/^(✅|⬜) (.+)$/, m => m[1] + " " + (D[m[2]] || m[2])],
+      [/^현재 👑 (\d+)\/(\d+)개 배치됨 \(막히면 '연습 힌트' 클릭!\)$/, m => `👑 ${m[1]}/${m[2]} placed (stuck? Tap 'Practice hint'!)`],
+      [/^(\d+)번 가로줄$/, m => `Row ${m[1]}`],
+      [/^(\d+)번 세로줄$/, m => `Column ${m[1]}`],
+      [/^(.+) 구역$/, m => `${nm(m[1])} region`],
+      [/^💡 (.+)$/, m => (D[m[1]] ? "💡 " + D[m[1]] : null)]
+    ];
+    function trText(s) {
+      const lead = s.match(/^\s*/)[0], trail = s.match(/\s*$/)[0], core = s.trim();
+      if (!KR.test(core)) return s;
+      let out = D[core];
+      if (out === undefined) {
+        for (const [re, fn] of R) { const m = core.match(re); if (m) { const r = fn(m); if (r) { out = r; break; } } }
+      }
+      return out === undefined ? s : lead + out + trail;
+    }
+    let lang = "ko";
+    const orig = new WeakMap();
+    const ATTRS = ["aria-label", "title"];
+    let busy = false;
+
+    function skip(n) { const e = n.nodeType === 1 ? n : n.parentElement; return !e || e.closest("script,style,[data-no-i18n]"); }
+    function walk(root) {
+      if (skip(root) && root.nodeType !== 9) return;
+      if (root.nodeType === 3) { doText(root); return; }
+      const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      const list = []; let n;
+      while ((n = w.nextNode())) list.push(n);
+      list.forEach(doText);
+      if (root.nodeType === 1) root.querySelectorAll("*").forEach(doAttr);
+    }
+    function doText(n) {
+      if (skip(n)) return;
+      if (lang === "en") {
+        const v = n.nodeValue;
+        if (!KR.test(v)) return;
+        const t = trText(v);
+        if (t !== v) { if (!orig.has(n)) orig.set(n, v); n.nodeValue = t; }
+      } else if (orig.has(n)) { n.nodeValue = orig.get(n); orig.delete(n); }
+    }
+    function doAttr(e) {
+      if (e.closest("[data-no-i18n]")) return;
+      ATTRS.forEach(a => {
+        const v = e.getAttribute(a);
+        const key = "data-ko-" + a;
+        if (lang === "en") {
+          if (v && KR.test(v)) { const t = trText(v); if (t !== v) { e.setAttribute(key, v); e.setAttribute(a, t); } }
+        } else if (e.hasAttribute(key)) { e.setAttribute(a, e.getAttribute(key)); e.removeAttribute(key); }
+      });
+    }
+    const koTitle = document.title;
+    function apply() {
+      busy = true;
+      document.documentElement.lang = lang;
+      document.title = lang === "en" ? "👑 Queens Master — 1·2·3 Queen Edition" : koTitle;
+      walk(document.body);
+      document.querySelectorAll(".lang-btn").forEach(b => b.classList.toggle("active", b.dataset.lang === lang));
+      obs.takeRecords(); busy = false;
+    }
+    const obs = new MutationObserver(muts => {
+      if (busy || lang !== "en") return;
+      busy = true;
+      muts.forEach(m => {
+        if (m.type === "characterData") doText(m.target);
+        else m.addedNodes.forEach(n => { if (n.nodeType === 3) doText(n); else if (n.nodeType === 1) walk(n); });
+      });
+      obs.takeRecords(); busy = false;
+    });
+    function setLang(l) {
+      lang = l === "en" ? "en" : "ko";
+      try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
+      apply();
+    }
+    const _alert = window.alert;
+    window.alert = m => _alert.call(window, lang === "en" ? trText(String(m)) : m);
+    try {
+      const saved = localStorage.getItem(LANG_KEY);
+      lang = saved === "en" ? "en" : "ko";
+    } catch (e) {}
+    document.querySelectorAll(".lang-btn").forEach(b => b.addEventListener("click", () => setLang(b.dataset.lang)));
+    obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+    apply();
+    window.__setLang = setLang;
+  })();
   </script>
 </body>
 </html>
