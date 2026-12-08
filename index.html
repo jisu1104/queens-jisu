@@ -1,0 +1,4137 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="퀸즈 마스터" />
+  <title>퀸즈 마스터 — 1·2·3퀸 확장판</title>
+  <style>
+    :root {
+      --accent: #7D72A8;
+      --accent-dark: #5E5488;
+      --accent-light: #E7E3F3;
+      --btn-strong: #7D72A8;
+      --border-region: #4A4660;
+      --bg-page: #F0EFF5;
+      --bg-card: #F9F8FC;
+      --text-main: #2E2B3B;
+      --text-muted: #6C6A7E;
+      --border-soft: rgba(125, 114, 168, 0.25);
+      --inner-line: rgba(74, 70, 96, 0.16);
+      --x-manual: rgba(46, 43, 59, 0.75);
+      --x-auto: rgba(46, 43, 59, 0.55);
+      --error: #E60026;
+      --hint-gold: #D97706;
+      --hint-src: rgba(37, 99, 235, 0.85);
+    }
+
+    body.theme-hidden {
+      --border-region: #8E8AA3;
+      --inner-line: rgba(110, 106, 140, 0.16);
+    }
+
+    body.dark-mode {
+      --accent: #66598F;
+      --accent-dark: #BDB4E6;
+      --accent-light: #2B2840;
+      --btn-strong: #66598F;
+      --border-region: #09090D;
+      --bg-page: #17161F;
+      --bg-card: #201F2A;
+      --text-main: #CBC9D8;
+      --text-muted: #9895AB;
+      --border-soft: rgba(189, 180, 230, 0.24);
+      --inner-line: rgba(215, 212, 235, 0.14);
+      --x-manual: rgba(225, 223, 240, 0.82);
+      --x-auto: rgba(225, 223, 240, 0.62);
+      --hint-src: rgba(147, 197, 253, 0.92);
+    }
+
+    body.dark-mode.theme-hidden {
+      --border-region: #3B3A52;
+      --inner-line: rgba(215, 212, 238, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-page);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", sans-serif;
+      overscroll-behavior-y: contain;
+      overflow-x: hidden;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    body {
+      padding: 10px 10px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      min-height: 100dvh;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+    }
+
+    /* Header */
+    .header {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .title-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .title {
+      margin: 0;
+      font-size: clamp(1.04rem, 4.1vw, 1.38rem);
+      font-weight: 800;
+      color: var(--accent);
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: clamp(0.62rem, 2.3vw, 0.7rem);
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--accent-light);
+      color: var(--accent-dark);
+      border: 1px solid var(--border-soft);
+      width: fit-content;
+      white-space: nowrap;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .stat-pill {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-soft);
+      border-radius: 9px;
+      padding: 5px 7px;
+      font-size: clamp(0.73rem, 2.8vw, 0.83rem);
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .icon-btn {
+      appearance: none;
+      -webkit-appearance: none;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-soft);
+      border-radius: 9px;
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.96rem;
+      cursor: pointer;
+      color: var(--text-main);
+      touch-action: manipulation;
+      -webkit-user-select: none;
+      user-select: none;
+      padding: 0;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--accent-light);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.94);
+    }
+
+    /* Selectors */
+    .mode-selector,
+    .diff-selector {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      background: var(--bg-card);
+      padding: 4px;
+      border-radius: 11px;
+      border: 1.5px solid var(--border-soft);
+    }
+
+    .mode-btn,
+    .diff-btn {
+      appearance: none;
+      -webkit-appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-weight: 700;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease;
+      touch-action: manipulation;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    .mode-btn {
+      font-size: clamp(0.72rem, 2.8vw, 0.82rem);
+      padding: 6px 3px;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .mode-btn small {
+      font-size: clamp(0.6rem, 2.2vw, 0.67rem);
+      font-weight: 600;
+      opacity: 0.85;
+    }
+
+    .diff-btn {
+      font-size: clamp(0.72rem, 2.75vw, 0.81rem);
+      padding: 6px 4px;
+      gap: 4px;
+    }
+
+    .mode-btn:hover:not(.active),
+    .diff-btn:hover:not(.active) {
+      background: var(--accent-light);
+      color: var(--accent-dark);
+    }
+
+    .mode-btn.active {
+      background: var(--accent);
+      color: #FFFFFF;
+      box-shadow: 0 2px 8px rgba(94, 84, 136, 0.28);
+    }
+
+    .diff-btn.active {
+      background: var(--btn-strong);
+      color: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(94, 84, 136, 0.25);
+    }
+
+    .mode-btn:active,
+    .diff-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Controls (2행 구성: 되돌리기/앞으로/초기화 + 힌트/새게임) */
+    .controls-wrap {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .controls-row-top {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .controls-row-bottom {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .btn {
+      appearance: none;
+      -webkit-appearance: none;
+      border: 1.5px solid var(--border-soft);
+      background: var(--bg-card);
+      color: var(--accent-dark);
+      font-family: inherit;
+      font-size: clamp(0.74rem, 2.8vw, 0.85rem);
+      font-weight: 700;
+      padding: 8px 6px;
+      border-radius: 9px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      white-space: nowrap;
+      transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+      touch-action: manipulation;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--accent-light);
+      border-color: var(--accent);
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #FFFFFF;
+      border-color: var(--accent);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #87002A;
+      border-color: #87002A;
+    }
+
+    /* Status / Toast Message */
+    .status-bar {
+      width: 100%;
+      min-height: 38px;
+      padding: 6px 10px;
+      border-radius: 9px;
+      font-size: clamp(0.72rem, 2.6vw, 0.81rem);
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 4px;
+      text-align: center;
+      line-height: 1.35;
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      color: var(--text-muted);
+      transition: all 0.2s ease;
+    }
+
+    .status-bar.status-error {
+      background: #FFF0F2;
+      border-color: rgba(230, 0, 38, 0.45);
+      color: #B8001F;
+    }
+
+    body.dark-mode .status-bar.status-error {
+      background: #3D101B;
+      color: #FDA4AF;
+    }
+
+    .status-bar.status-ok {
+      background: #F0FFF4;
+      border-color: rgba(22, 163, 74, 0.35);
+      color: #166534;
+    }
+
+    body.dark-mode .status-bar.status-ok {
+      background: #0F2E1B;
+      color: #86EFAC;
+    }
+
+    .status-bar.status-info {
+      background: var(--accent-light);
+      border-color: var(--border-soft);
+      color: var(--accent-dark);
+    }
+
+    .status-bar.status-hint {
+      background: #FFFBEB;
+      border-color: rgba(217, 119, 6, 0.55);
+      color: #92400E;
+    }
+
+    body.dark-mode .status-bar.status-hint {
+      background: #33240C;
+      border-color: rgba(245, 158, 11, 0.65);
+      color: #FCD34D;
+    }
+
+    .status-swatch {
+      display: inline-block;
+      width: 13px;
+      height: 13px;
+      border-radius: 3px;
+      border: 1.5px solid var(--border-region);
+      vertical-align: middle;
+      flex-shrink: 0;
+    }
+
+    /* Board Container */
+    .board-wrapper {
+      position: relative;
+      width: 94vw;
+      max-width: 455px;
+      aspect-ratio: 1 / 1;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 3px solid var(--border-region);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.14);
+      background: var(--border-region);
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    .board {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-columns: repeat(var(--grid-n, 9), minmax(0, 1fr));
+      grid-template-rows: repeat(var(--grid-n, 9), minmax(0, 1fr));
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    .cell {
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      font-size: clamp(1rem, 4.6vw, 1.46rem);
+      line-height: 1;
+    }
+
+    .board.grid-13 .cell {
+      font-size: clamp(0.72rem, 3.1vw, 1.04rem);
+    }
+
+    .cell-inner-line {
+      position: absolute;
+      top: 0; right: 0; bottom: 0; left: 0;
+      pointer-events: none;
+      border-right: 1px solid var(--inner-line);
+      border-bottom: 1px solid var(--inner-line);
+    }
+
+    .cell-mark-x {
+      font-size: clamp(0.84rem, 3.6vw, 1.15rem);
+      font-weight: 800;
+      color: var(--x-manual);
+      pointer-events: none;
+      animation: popIn 0.1s ease-out;
+    }
+
+    .cell-mark-x.auto-x {
+      color: var(--x-auto);
+      font-weight: 800;
+    }
+
+    .board.grid-13 .cell-mark-x {
+      font-size: clamp(0.62rem, 2.5vw, 0.88rem);
+    }
+
+    .cell-queen {
+      position: relative;
+      z-index: 2;
+      pointer-events: none;
+      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.32));
+      animation: popIn 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.55); opacity: 0.4; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* Real-time rule violation */
+    .cell.cell-error::after {
+      content: "";
+      position: absolute;
+      top: 2px; right: 2px; bottom: 2px; left: 2px;
+      border: 2.5px solid var(--error);
+      border-radius: 5px;
+      background: rgba(230, 0, 38, 0.16);
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .board.grid-13 .cell.cell-error::after {
+      top: 1.5px; right: 1.5px; bottom: 1.5px; left: 1.5px;
+      border-width: 2px;
+      border-radius: 4px;
+    }
+
+    .cell.cell-error .cell-queen {
+      animation: queenShake 0.42s ease-in-out;
+    }
+
+    /* Error hint pulse */
+    .cell.cell-hint-pulse::after {
+      content: "";
+      position: absolute;
+      top: 2px; right: 2px; bottom: 2px; left: 2px;
+      border: 3px solid #D90429;
+      border-radius: 5px;
+      background: rgba(230, 0, 38, 0.24);
+      pointer-events: none;
+      z-index: 4;
+      animation: hintPulseRed 0.9s ease-in-out 2;
+    }
+
+    /* Hint source unit highlight */
+    .cell.cell-hint-source::before {
+      content: "";
+      position: absolute;
+      top: 2px; right: 2px; bottom: 2px; left: 2px;
+      border: 2px dashed var(--hint-src);
+      border-radius: 4px;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    /* Hint target cell highlight */
+    .cell.cell-hint-info::after {
+      content: "";
+      position: absolute;
+      top: 2px; right: 2px; bottom: 2px; left: 2px;
+      border: 3px solid var(--hint-gold);
+      border-radius: 6px;
+      background: rgba(245, 158, 11, 0.26);
+      pointer-events: none;
+      z-index: 4;
+      animation: hintPulseGold 1.15s ease-in-out infinite;
+    }
+
+    .board.grid-13 .cell.cell-hint-info::after {
+      top: 1.5px; right: 1.5px; bottom: 1.5px; left: 1.5px;
+      border-width: 2.5px;
+      border-radius: 4px;
+    }
+
+    .cell-hint-tag {
+      position: absolute;
+      top: 2px;
+      right: 3px;
+      font-size: 0.62rem;
+      font-weight: 900;
+      color: #92400E;
+      background: rgba(254, 243, 199, 0.96);
+      border: 1px solid rgba(217, 119, 6, 0.6);
+      border-radius: 4px;
+      padding: 0 3px;
+      line-height: 1.25;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .board.grid-13 .cell-hint-tag {
+      font-size: 0.52rem;
+      top: 1px;
+      right: 1px;
+      padding: 0 2px;
+    }
+
+    @keyframes queenShake {
+      0%, 100% { transform: translateX(0) rotate(0deg); }
+      20% { transform: translateX(-4px) rotate(-6deg); }
+      40% { transform: translateX(4px) rotate(6deg); }
+      60% { transform: translateX(-3px) rotate(-4deg); }
+      80% { transform: translateX(3px) rotate(4deg); }
+    }
+
+    @keyframes hintPulseRed {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(217, 4, 41, 0.55); }
+      50% { box-shadow: 0 0 0 6px rgba(217, 4, 41, 0); }
+    }
+
+    @keyframes hintPulseGold {
+      0%, 100% { box-shadow: inset 0 0 0 0 rgba(217, 119, 6, 0.4), 0 0 0 0 rgba(245, 158, 11, 0.55); }
+      50% { box-shadow: inset 0 0 8px rgba(245, 158, 11, 0.4), 0 0 0 5px rgba(245, 158, 11, 0); }
+    }
+
+    /* Win sparkle animation */
+    .cell.cell-win .cell-queen {
+      animation: queenSparkle 0.85s ease-in-out forwards;
+      animation-delay: var(--sparkle-delay, 0ms);
+    }
+
+    .cell.cell-win::before {
+      content: "✨";
+      position: absolute;
+      font-size: 0.68rem;
+      top: 1px;
+      right: 1px;
+      opacity: 0;
+      z-index: 5;
+      pointer-events: none;
+      animation: starBurst 0.9s ease-out forwards;
+      animation-delay: var(--sparkle-delay, 0ms);
+    }
+
+    @keyframes queenSparkle {
+      0% { transform: scale(1); filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.25)); }
+      45% { transform: scale(1.28) rotate(-8deg); filter: drop-shadow(0 0 10px rgba(255, 200, 0, 0.95)); }
+      75% { transform: scale(1.12) rotate(5deg); filter: drop-shadow(0 0 8px rgba(225, 29, 72, 0.75)); }
+      100% { transform: scale(1.06) rotate(0deg); filter: drop-shadow(0 0 5px rgba(255, 190, 40, 0.7)); }
+    }
+
+    @keyframes starBurst {
+      0% { opacity: 0; transform: scale(0.3) translateY(4px); }
+      40% { opacity: 1; transform: scale(1.15) translateY(-2px); }
+      100% { opacity: 0; transform: scale(0.8) translateY(-7px); }
+    }
+
+    /* Loading overlay */
+    .loading-overlay {
+      position: absolute;
+      top: 0; right: 0; bottom: 0; left: 0;
+      background: rgba(255, 249, 250, 0.9);
+      -webkit-backdrop-filter: blur(3px);
+      backdrop-filter: blur(3px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      z-index: 20;
+      color: var(--accent-dark);
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+
+    body.dark-mode .loading-overlay {
+      background: rgba(19, 10, 14, 0.88);
+    }
+
+    .loading-overlay.active {
+      display: flex;
+    }
+
+    .spinner {
+      width: 34px;
+      height: 34px;
+      border: 3.5px solid var(--border-soft);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Victory Banner */
+    .win-banner {
+      width: 100%;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      background: var(--bg-card);
+      border: 2px solid var(--accent);
+      border-radius: 14px;
+      padding: 14px 12px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
+      animation: bannerSlide 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .win-banner.active {
+      display: flex;
+    }
+
+    @keyframes bannerSlide {
+      from { opacity: 0; transform: translateY(10px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .win-emojis {
+      font-size: 1.7rem;
+      display: flex;
+      gap: 10px;
+      margin-bottom: 4px;
+    }
+
+    .win-emojis span {
+      display: inline-block;
+      animation: bounceEmoji 1.1s ease-in-out infinite;
+    }
+
+    .win-emojis span:nth-child(2) { animation-delay: 0.15s; }
+    .win-emojis span:nth-child(3) { animation-delay: 0.3s; }
+
+    @keyframes bounceEmoji {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-7px) rotate(8deg); }
+    }
+
+    .win-title {
+      margin: 2px 0 6px;
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: var(--accent);
+    }
+
+    .win-details {
+      font-size: 0.88rem;
+      color: var(--text-main);
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    /* Modals (Settings & Tutorial) */
+    .modal-backdrop {
+      position: fixed;
+      top: 0; right: 0; bottom: 0; left: 0;
+      background: rgba(15, 5, 9, 0.58);
+      -webkit-backdrop-filter: blur(4px);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.active {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 430px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1.5px solid var(--border-soft);
+      border-radius: 16px;
+      padding: 15px;
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.28);
+      animation: bannerSlide 0.24s ease-out;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 1.06rem;
+      font-weight: 800;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .modal-close {
+      appearance: none;
+      border: none;
+      background: var(--accent-light);
+      color: var(--accent-dark);
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Settings items */
+    .setting-section {
+      margin-bottom: 14px;
+    }
+
+    .setting-label {
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--text-main);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-page);
+      border: 1px solid var(--border-soft);
+      border-radius: 11px;
+      padding: 10px 12px;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 48px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: #CBD5E1;
+      border-radius: 999px;
+      transition: 0.2s;
+    }
+
+    .slider::before {
+      position: absolute;
+      content: "";
+      height: 20px;
+      width: 20px;
+      left: 3px;
+      bottom: 3px;
+      background: #FFFFFF;
+      border-radius: 50%;
+      transition: 0.2s;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+    }
+
+    .switch input:checked + .slider {
+      background: var(--accent);
+    }
+
+    .switch input:checked + .slider::before {
+      transform: translateX(22px);
+    }
+
+    .palette-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .palette-option {
+      appearance: none;
+      background: var(--bg-page);
+      border: 2px solid var(--border-soft);
+      border-radius: 11px;
+      padding: 10px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-align: left;
+      transition: border-color 0.15s ease;
+    }
+
+    .palette-option small {
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .palette-option.active {
+      border-color: var(--accent);
+      background: var(--accent-light);
+    }
+
+    .palette-swatches {
+      display: flex;
+      gap: 4px;
+    }
+
+    .palette-swatches span {
+      width: 16px;
+      height: 16px;
+      border-radius: 4px;
+      border: 1px solid var(--border-soft);
+    }
+
+    /* Interactive Visual Tutorial */
+    .tut-step {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .tut-step.active {
+      display: flex;
+    }
+
+    .tut-step-title {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--accent-dark);
+      margin: 0;
+    }
+
+    .tut-text {
+      font-size: 0.82rem;
+      line-height: 1.48;
+      color: var(--text-main);
+      margin: 0;
+    }
+
+    .tut-demo-box {
+      background: var(--bg-page);
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .tut-rule-chips {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      width: 100%;
+    }
+
+    .tut-chip {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--text-main);
+    }
+
+    .mini-grid {
+      display: grid;
+      gap: 0;
+      border: 2.5px solid var(--border-region);
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--border-region);
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    .mini-grid-3 {
+      grid-template-columns: repeat(3, 52px);
+      grid-template-rows: repeat(3, 52px);
+    }
+
+    .mini-grid-strip {
+      grid-template-columns: repeat(4, 48px);
+      grid-template-rows: repeat(3, 44px);
+    }
+
+    .mini-grid-4 {
+      grid-template-columns: repeat(4, 50px);
+      grid-template-rows: repeat(4, 50px);
+    }
+
+    .mini-cell {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3rem;
+      font-weight: 800;
+      border-right: 1px solid var(--inner-line);
+      border-bottom: 1px solid var(--inner-line);
+      cursor: pointer;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    .mini-cell .mini-x {
+      font-size: 1.04rem;
+      color: var(--x-manual);
+      pointer-events: none;
+    }
+
+    .mini-cell .mini-x.auto {
+      color: var(--x-auto);
+    }
+
+    .mini-cell.mini-blocked::after {
+      content: "";
+      position: absolute;
+      top: 2px; right: 2px; bottom: 2px; left: 2px;
+      border-radius: 4px;
+      background: rgba(230, 0, 38, 0.14);
+      border: 1.5px dashed rgba(230, 0, 38, 0.5);
+      pointer-events: none;
+    }
+
+    .mini-cell.mini-hint-src::before {
+      content: "";
+      position: absolute;
+      top: 2px; right: 2px; bottom: 2px; left: 2px;
+      border: 2px dashed var(--hint-src);
+      border-radius: 4px;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .mini-cell.mini-hint-tgt::after {
+      content: "";
+      position: absolute;
+      top: 2px; right: 2px; bottom: 2px; left: 2px;
+      border: 2.5px solid var(--hint-gold);
+      border-radius: 5px;
+      background: rgba(245, 158, 11, 0.25);
+      pointer-events: none;
+      z-index: 3;
+      animation: hintPulseGold 1.1s ease-in-out infinite;
+    }
+
+    .mini-status {
+      font-size: 0.77rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-align: center;
+      line-height: 1.35;
+      min-height: 20px;
+    }
+
+    .mini-status.ok {
+      color: #16A34A;
+    }
+
+    .tut-checklist {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .tut-task {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.77rem;
+      font-weight: 700;
+      padding: 6px 9px;
+      border-radius: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      color: var(--text-muted);
+      transition: all 0.2s;
+    }
+
+    .tut-task.done {
+      border-color: rgba(22, 163, 74, 0.45);
+      background: rgba(22, 163, 74, 0.1);
+      color: #16A34A;
+    }
+
+    .tut-feature-cards {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .tut-card-item {
+      background: var(--bg-page);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 9px 11px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.78rem;
+      line-height: 1.4;
+    }
+
+    .tut-card-icon {
+      font-size: 1.45rem;
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      background: var(--accent-light);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .tut-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-soft);
+    }
+
+    .tut-dots {
+      display: flex;
+      gap: 5px;
+    }
+
+    .tut-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--border-soft);
+      transition: all 0.2s;
+    }
+
+    .tut-dot.active {
+      width: 20px;
+      background: var(--accent);
+    }
+
+    .tut-nav-btns {
+      display: flex;
+      gap: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="title-wrap">
+        <h1 class="title">👑 퀸즈 마스터</h1>
+        <span class="badge" id="modeBadge">9×9 · 구역당 1개 · 쉬움</span>
+      </div>
+      <div class="header-right">
+        <div class="stat-pill" title="놓인 퀸 / 목표 퀸">
+          <span>👑</span><span id="queenCount">0/9</span>
+        </div>
+        <div class="stat-pill" title="경과 시간">
+          <span>⏱️</span><span id="timer">00:00</span>
+        </div>
+        <button class="icon-btn" id="btnTutorial" type="button" title="튜토리얼" aria-label="튜토리얼">📖</button>
+        <button class="icon-btn" id="btnSettings" type="button" title="설정" aria-label="설정">⚙️</button>
+      </div>
+    </header>
+
+    <div class="mode-selector" role="tablist" aria-label="퀸 개수 선택">
+      <button class="mode-btn active" data-q="1" type="button">
+        <span>👑 1개 모드</span>
+        <small>9×9 · 총 9개</small>
+      </button>
+      <button class="mode-btn" data-q="2" type="button">
+        <span>👑 2개 모드</span>
+        <small>9×9 · 총 18개</small>
+      </button>
+      <button class="mode-btn" data-q="3" type="button">
+        <span>👑 3개 모드</span>
+        <small>13×13 · 총 39개</small>
+      </button>
+    </div>
+
+    <div class="diff-selector" role="tablist" aria-label="난이도 선택">
+      <button class="diff-btn active" data-diff="easy" type="button">🌱 쉬움</button>
+      <button class="diff-btn" data-diff="medium" type="button">⚡ 중간</button>
+      <button class="diff-btn" data-diff="hard" type="button">🔥 매우 어려움</button>
+    </div>
+
+    <div class="controls-wrap">
+      <div class="controls-row-top">
+        <button class="btn" id="btnUndo" type="button" disabled>↩ 되돌리기</button>
+        <button class="btn" id="btnRedo" type="button" disabled>↪ 앞으로 가기</button>
+        <button class="btn" id="btnReset" type="button">↺ 초기화</button>
+      </div>
+      <div class="controls-row-bottom">
+        <button class="btn" id="btnHint" type="button">💡 힌트 (<span id="hintCount">0</span>)</button>
+        <button class="btn btn-primary" id="btnNewGame" type="button">✨ 새 게임</button>
+      </div>
+    </div>
+
+    <div class="status-bar" id="statusBar">
+      탭: × → 👑 → 취소 · 빈 칸 드래그: × 채우기 · × 드래그: × 지우기
+    </div>
+
+    <div class="win-banner" id="winBanner">
+      <div class="win-emojis">
+        <span>🎉</span><span>👑</span><span>🎉</span>
+      </div>
+      <h2 class="win-title">퀸즈 마스터!</h2>
+      <div class="win-details" id="winDetails"></div>
+      <button class="btn btn-primary" id="btnWinNewGame" type="button" style="padding: 10px 22px;">
+        🎉 새 퍼즐 도전하기
+      </button>
+    </div>
+
+    <div class="board-wrapper" id="boardWrapper">
+      <div class="board" id="board" role="grid" aria-label="퀸즈 퍼즐 보드"></div>
+      <div class="loading-overlay" id="loadingOverlay">
+        <div class="spinner"></div>
+        <div id="loadingText">유일해 퍼즐 생성 중...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 설정 모달 -->
+  <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title" id="settingsTitle">⚙️ 게임 설정</h2>
+        <button class="modal-close" id="btnCloseSettings" type="button" aria-label="닫기">✕</button>
+      </div>
+
+      <div class="setting-section">
+        <div class="toggle-row">
+          <div>
+            <div style="font-weight: 800; font-size: 0.88rem;">🌙 다크 모드</div>
+            <div style="font-size: 0.74rem; color: var(--text-muted); margin-top: 2px;">어두운 배경으로 눈의 피로를 줄입니다.</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="toggleDarkMode" />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="setting-section">
+        <div class="setting-label">🎨 블럭 색상 스타일</div>
+        <div class="palette-grid" id="paletteGrid"></div>
+      </div>
+
+      <div class="setting-section" style="margin-bottom: 4px;">
+        <button class="btn btn-primary" id="btnDownloadHtml" type="button" style="width: 100%; padding: 10px 12px; font-size: 0.86rem;">
+          📥 이 게임 HTML 파일로 저장 (queens-master.html)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 체험형 튜토리얼 모달 -->
+  <div class="modal-backdrop" id="tutorialModal" role="dialog" aria-modal="true" aria-labelledby="tutModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title" id="tutModalTitle">📖 퀸즈 마스터 튜토리얼</h2>
+        <button class="modal-close" id="btnCloseTutorial" type="button" aria-label="닫기">✕</button>
+      </div>
+
+      <!-- Step 1: 클릭해서 8방향 차단 직접 눈으로 확인 -->
+      <div class="tut-step active" data-step="0">
+        <h3 class="tut-step-title">1. 아무 칸이나 눌러 👑이 막는 범위를 확인해 보세요!</h3>
+        <div class="tut-rule-chips">
+          <div class="tut-chip">➡️ 가로줄 1개씩</div>
+          <div class="tut-chip">⬇️ 세로줄 1개씩</div>
+          <div class="tut-chip">🎨 색 구역 1개씩</div>
+          <div class="tut-chip">🚫 대각선 포함 인접 금지</div>
+        </div>
+        <div class="tut-demo-box">
+          <div class="mini-grid mini-grid-3" id="tutStep1Board"></div>
+          <div class="mini-status" id="tutStep1Status">3×3 칸을 눌러 👑을 옮겨보세요! 빨간 × 칸에는 다른 👑을 둘 수 없어요.</div>
+        </div>
+      </div>
+
+      <!-- Step 2: 탭 / 드래그 채우기 / 드래그 지우기 / 자동 × 직접 미션 -->
+      <div class="tut-step" data-step="1">
+        <h3 class="tut-step-title">2. 조작법 3가지 직접 체험하기</h3>
+        <div class="tut-demo-box" style="padding: 10px;">
+          <div class="mini-grid mini-grid-strip" id="tutStep2Board"></div>
+          <div class="tut-checklist">
+            <div class="tut-task" id="tutTaskAdd">⬜ 빈 칸을 길게 드래그해 × 채우기</div>
+            <div class="tut-task" id="tutTaskDel">⬜ × 칸에서 드래그해 × 지우기</div>
+            <div class="tut-task" id="tutTaskQueen">⬜ 칸을 2번 탭해 👑 놓기 (자동 × 확인!)</div>
+          </div>
+          <button class="btn" id="btnTut2Reset" type="button" style="padding: 4px 10px; font-size: 0.74rem;">↺ 체험판 초기화</button>
+        </div>
+      </div>
+
+      <!-- Step 3: 4x4 실전 미니 퍼즐 + 힌트 체험 -->
+      <div class="tut-step" data-step="2">
+        <h3 class="tut-step-title">3. 미니 4×4 퍼즐 직접 풀어보기!</h3>
+        <p class="tut-text">각 가로줄·세로줄·색 구역마다 👑을 <strong>1개씩</strong> 배치해 완성해 보세요.</p>
+        <div class="tut-demo-box">
+          <div class="mini-grid mini-grid-4" id="tutPracticeBoard"></div>
+          <div class="mini-status" id="tutPracticeStatus">막히면 아래 '연습 힌트'를 눌러보세요!</div>
+          <div style="display: flex; gap: 6px;">
+            <button class="btn" id="btnTutHint" type="button" style="padding: 5px 11px; font-size: 0.75rem;">💡 연습 힌트</button>
+            <button class="btn" id="btnTutReset" type="button" style="padding: 5px 11px; font-size: 0.75rem;">↺ 다시 풀기</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 4: 힌트/모드/테마 시각 요약 -->
+      <div class="tut-step" data-step="3">
+        <h3 class="tut-step-title">4. 실전 플레이 꿀팁!</h3>
+        <div class="tut-feature-cards">
+          <div class="tut-card-item">
+            <div class="tut-card-icon">💡</div>
+            <div>
+              <strong>똑똑한 힌트 보기</strong><br>
+              <span style="color: var(--hint-src); font-weight: 800;">파란 점선</span>은 근거가 되는 구역/줄,<br>
+              <span style="color: var(--hint-gold); font-weight: 800;">노란 테두리(👑?/×?)</span>는 확정 가능한 칸을 알려줍니다.
+            </div>
+          </div>
+          <div class="tut-card-item">
+            <div class="tut-card-icon">👑</div>
+            <div>
+              <strong>1·2·3퀸 모드 &amp; 난이도</strong><br>
+              처음엔 <strong>1개 모드(쉬움)</strong>로 시작하며, 2개·3개(13×13)와 중간·매우 어려움까지 자유롭게 도전하세요!
+            </div>
+          </div>
+          <div class="tut-card-item">
+            <div class="tut-card-icon">⚙️</div>
+            <div>
+              <strong>다크 모드 &amp; 숨김 테마</strong><br>
+              로즈 레드 외에 눈이 편안한 <strong>숨김 테마</strong>를 설정에서 언제든 바꿀 수 있습니다.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tut-footer">
+        <div class="tut-dots" id="tutDots">
+          <span class="tut-dot active"></span>
+          <span class="tut-dot"></span>
+          <span class="tut-dot"></span>
+          <span class="tut-dot"></span>
+        </div>
+        <div class="tut-nav-btns">
+          <button class="btn" id="btnTutPrev" type="button" style="padding: 7px 12px;">이전</button>
+          <button class="btn btn-primary" id="btnTutNext" type="button" style="padding: 7px 14px;">다음 →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const GEN_TIMEOUT_MS = 3000;
+      const STORAGE_SETTINGS_KEY = "queens_master_settings_v2";
+      const STORAGE_TUTORIAL_KEY = "queens_master_tut_seen_v2";
+
+      // 1. 로즈 레드 (맨 처음 디자인의 레드 계열)
+      // 2. 숨김 테마 (라이트/다크 배경과 자연스럽게 어우러지며 블럭 간 색 차이가 크지 않은 은은한 테마)
+      const PALETTES = {
+        lavender: {
+          label: "💜 라벤더 + 민트 (기본)",
+          desc: "차분한 보라 · 민트 · 하늘색 계열",
+          colors: [
+            { light: "#D4CCEB", dark: "#4A4378", name: "라벤더" },
+            { light: "#C6E3DA", dark: "#2F5A4F", name: "민트" },
+            { light: "#EBCFDC", dark: "#6A3F5A", name: "연분홍" },
+            { light: "#C3D3EB", dark: "#34507A", name: "하늘" },
+            { light: "#E2C9E4", dark: "#5E3F70", name: "연보라" },
+            { light: "#BFE0E3", dark: "#2C5C66", name: "청록 안개" },
+            { light: "#CFD6EE", dark: "#3F4A82", name: "아이리스" },
+            { light: "#D8E8D8", dark: "#34574A", name: "연초록" },
+            { light: "#EAD0D6", dark: "#633F52", name: "로즈" },
+            { light: "#C9C3E4", dark: "#524A82", name: "진라벤더" },
+            { light: "#BEDCCF", dark: "#2E5A52", name: "유칼립투스" },
+            { light: "#E0D3EC", dark: "#563F6E", name: "라일락" },
+            { light: "#C5DBE8", dark: "#31587A", name: "얼음 파랑" }
+          ]
+        },
+        hidden: {
+          label: "🫥 숨김 테마",
+          desc: "배경과 어우러지는 은은한 톤",
+          colors: [
+            { light: "#FBFAFD", dark: "#1C1B25", name: "표시된 구역" },
+            { light: "#F4F2F9", dark: "#21202B", name: "표시된 구역" },
+            { light: "#ECE9F3", dark: "#262530", name: "표시된 구역" },
+            { light: "#F7F6FB", dark: "#1F1E28", name: "표시된 구역" },
+            { light: "#E6E3EF", dark: "#2A2934", name: "표시된 구역" },
+            { light: "#F1EFF7", dark: "#24232E", name: "표시된 구역" },
+            { light: "#E2DFEB", dark: "#2D2C38", name: "표시된 구역" },
+            { light: "#F9F8FC", dark: "#1D1C27", name: "표시된 구역" },
+            { light: "#EAE7F1", dark: "#282732", name: "표시된 구역" },
+            { light: "#F3F1F8", dark: "#23222D", name: "표시된 구역" },
+            { light: "#DFDCE9", dark: "#2B2A36", name: "표시된 구역" },
+            { light: "#F6F4FA", dark: "#201F29", name: "표시된 구역" },
+            { light: "#E8E5F0", dark: "#292833", name: "표시된 구역" }
+          ]
+        }
+      };
+
+      const MODE_BASE = {
+        1: { N: 9, Q: 1 },
+        2: { N: 9, Q: 2 },
+        3: { N: 13, Q: 3 }
+      };
+
+      const DIFF_LABELS = {
+        easy: "쉬움",
+        medium: "중간",
+        hard: "매우 어려움"
+      };
+
+      function getPuzzleConfig(modeQ, diffKey) {
+        const { N, Q } = MODE_BASE[modeQ];
+        if (Q === 1) {
+          if (diffKey === "easy")   return { N, Q, diffKey, minReg: 2, maxReg: 16, maxRow: 5, forbidForced: false };
+          if (diffKey === "medium") return { N, Q, diffKey, minReg: 3, maxReg: 14, maxRow: 4, forbidForced: false };
+          return                           { N, Q, diffKey, minReg: 4, maxReg: 14, maxRow: 4, forbidForced: true };
+        }
+        if (Q === 2) {
+          if (diffKey === "easy")   return { N, Q, diffKey, minReg: 3, maxReg: 16, maxRow: 5, forbidForced: false };
+          if (diffKey === "medium") return { N, Q, diffKey, minReg: 4, maxReg: 15, maxRow: 4, forbidForced: false };
+          return                           { N, Q, diffKey, minReg: 5, maxReg: 15, maxRow: 4, forbidForced: true };
+        }
+        if (diffKey === "easy")   return { N, Q, diffKey, minReg: 5, maxReg: 21, maxRow: 7, forbidForced: false };
+        if (diffKey === "medium") return { N, Q, diffKey, minReg: 6, maxReg: 20, maxRow: 6, forbidForced: false };
+        return                           { N, Q, diffKey, minReg: 7, maxReg: 19, maxRow: 6, forbidForced: true };
+      }
+
+      function transformGrid(grid, N, mode) {
+        const out = new Uint8Array(N * N);
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            let nr = r, nc = c;
+            if (mode === 1) { nc = N - 1 - c; }
+            else if (mode === 2) { nr = N - 1 - r; }
+            else if (mode === 3) { nr = c; nc = r; }
+            else if (mode === 4) { nr = N - 1 - r; nc = N - 1 - c; }
+            out[nr * N + nc] = grid[r * N + c];
+          }
+        }
+        return out;
+      }
+
+      const BASE_Q1 = [
+        0,0,0,2,2,2,3,3,3,
+        0,0,1,1,2,2,3,3,3,
+        0,1,1,1,2,2,3,3,4,
+        5,5,1,1,2,3,3,4,4,
+        5,5,5,6,6,3,4,4,4,
+        5,5,6,6,6,7,4,4,8,
+        5,6,6,6,7,7,7,8,8,
+        6,6,6,7,7,7,7,8,8,
+        6,6,7,7,7,8,8,8,8
+      ];
+
+      const BASE_Q2_A = [
+        0,0,1,1,1,2,2,2,2,
+        0,0,0,1,1,2,2,2,2,
+        3,0,0,1,1,1,4,2,2,
+        3,3,3,5,1,4,4,4,4,
+        3,3,5,5,5,6,4,4,4,
+        3,3,5,5,6,6,6,7,7,
+        8,3,5,5,6,6,7,7,7,
+        8,8,8,5,6,6,7,7,7,
+        8,8,8,8,6,6,7,7,7
+      ];
+
+      const BASE_Q2_B = [
+        3,2,2,0,0,0,1,1,1,
+        3,2,2,0,0,1,1,1,1,
+        3,3,2,0,0,5,1,4,4,
+        3,3,2,2,0,5,4,4,4,
+        3,3,6,6,5,5,5,4,4,
+        7,3,6,6,5,5,4,4,4,
+        7,7,6,6,5,5,8,8,4,
+        7,7,6,6,6,8,8,8,8,
+        7,7,7,6,6,8,8,8,8
+      ];
+
+      const BASE_Q3 = [
+        0,0,0,2,2,2,2,3,3,3,3,4,4,
+        0,0,0,2,2,2,3,3,3,3,4,4,4,
+        0,0,2,2,2,2,5,3,3,3,3,4,4,
+        1,1,1,2,2,5,5,5,5,4,4,4,4,
+        1,1,1,2,2,5,5,5,5,5,4,4,4,
+        1,1,1,1,2,5,5,5,5,4,4,4,4,
+        6,6,6,6,6,7,7,7,7,8,8,8,8,
+        6,6,6,6,6,7,7,7,7,8,8,8,8,
+        6,6,6,6,7,7,7,7,7,8,8,8,8,
+        9,9,9,10,10,10,10,12,11,11,11,11,8,
+        9,9,9,9,10,10,12,12,12,11,11,11,11,
+        9,9,9,9,10,10,10,12,11,11,11,11,11,
+        9,9,10,10,10,10,10,12,12,12,12,12,11
+      ];
+
+      const FALLBACK_PUZZLES = {
+        1: [0, 1, 2, 3, 4].map(t => transformGrid(BASE_Q1, 9, t)),
+        2: [
+          new Uint8Array(BASE_Q2_A),
+          new Uint8Array(BASE_Q2_B),
+          transformGrid(BASE_Q2_A, 9, 1),
+          transformGrid(BASE_Q2_A, 9, 2),
+          transformGrid(BASE_Q2_B, 9, 3)
+        ],
+        3: [0, 1, 2, 3, 4].map(t => transformGrid(BASE_Q3, 13, t))
+      };
+
+      // ==================== 기하 및 조합 엔진 ====================
+      function createGeo(N, Q) {
+        const CELLS = N * N;
+        const ROW_OF = new Uint8Array(CELLS);
+        const COL_OF = new Uint8Array(CELLS);
+        const NEIGHBORS4 = Array.from({ length: CELLS }, () => []);
+        const NEIGHBORS8 = Array.from({ length: CELLS }, () => []);
+        const IS_TOUCHING = new Uint8Array(CELLS * CELLS);
+
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            const i = r * N + c;
+            ROW_OF[i] = r;
+            COL_OF[i] = c;
+            for (let dr = -1; dr <= 1; dr++) {
+              for (let dc = -1; dc <= 1; dc++) {
+                if (dr === 0 && dc === 0) continue;
+                const nr = r + dr, nc = c + dc;
+                if (nr >= 0 && nr < N && nc >= 0 && nc < N) {
+                  const ni = nr * N + nc;
+                  NEIGHBORS8[i].push(ni);
+                  IS_TOUCHING[i * CELLS + ni] = 1;
+                  if (Math.abs(dr) + Math.abs(dc) === 1) {
+                    NEIGHBORS4[i].push(ni);
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        const ROW_SUBSETS = [];
+        function genRowSub(start, cur) {
+          if (cur.length === Q) {
+            ROW_SUBSETS.push(cur.slice());
+            return;
+          }
+          for (let c = start; c < N; c++) {
+            cur.push(c);
+            genRowSub(c + 2, cur);
+            cur.pop();
+          }
+        }
+        genRowSub(0, []);
+
+        return { N, Q, CELLS, TARGET: N * Q, ROW_OF, COL_OF, NEIGHBORS4, NEIGHBORS8, IS_TOUCHING, ROW_SUBSETS };
+      }
+
+      const GEO_CACHE = {
+        "9_1": createGeo(9, 1),
+        "9_2": createGeo(9, 2),
+        "13_3": createGeo(13, 3)
+      };
+
+      function getGeo(N, Q) {
+        return GEO_CACHE[`${N}_${Q}`];
+      }
+
+      function shuffle(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = (Math.random() * (i + 1)) | 0;
+          const tmp = arr[i];
+          arr[i] = arr[j];
+          arr[j] = tmp;
+        }
+        return arr;
+      }
+
+      function findValidPlacement(geo) {
+        const { N, Q, ROW_SUBSETS } = geo;
+        const colCount = new Uint8Array(N);
+        const rows = new Array(N);
+        let steps = 0;
+        const maxSteps = Q === 3 ? 4500 : 6000;
+
+        function bt(r, prevCols) {
+          if (++steps > maxSteps) return false;
+          if (r === N) return true;
+
+          const subsets = shuffle(ROW_SUBSETS.slice());
+          const remRows = N - 1 - r;
+
+          for (let k = 0; k < subsets.length; k++) {
+            const pick = subsets[k];
+            let ok = true;
+            for (let i = 0; i < Q; i++) {
+              const c = pick[i];
+              if (colCount[c] >= Q) { ok = false; break; }
+              if (prevCols) {
+                for (let j = 0; j < Q; j++) {
+                  if (Math.abs(c - prevCols[j]) <= 1) { ok = false; break; }
+                }
+                if (!ok) break;
+              }
+            }
+            if (!ok) continue;
+
+            const usedNow = new Uint8Array(N);
+            for (let i = 0; i < Q; i++) {
+              colCount[pick[i]]++;
+              usedNow[pick[i]] = 1;
+            }
+
+            let feasible = true;
+            for (let c = 0; c < N; c++) {
+              const need = Q - colCount[c];
+              const maxSingle = usedNow[c] ? (remRows >> 1) : ((remRows + 1) >> 1);
+              if (need > maxSingle) { feasible = false; break; }
+              if (c + 1 < N) {
+                const pairNeed = need + (Q - colCount[c + 1]);
+                const maxPair = (usedNow[c] || usedNow[c + 1]) ? (remRows >> 1) : ((remRows + 1) >> 1);
+                if (pairNeed > maxPair) { feasible = false; break; }
+              }
+            }
+
+            if (feasible) {
+              rows[r] = pick;
+              if (bt(r + 1, pick)) return true;
+            }
+
+            for (let i = 0; i < Q; i++) colCount[pick[i]]--;
+          }
+          return false;
+        }
+
+        for (let attempt = 0; attempt < 8; attempt++) {
+          colCount.fill(0);
+          steps = 0;
+          if (bt(0, null)) {
+            const queens = [];
+            for (let r = 0; r < N; r++) {
+              for (let i = 0; i < Q; i++) queens.push(r * N + rows[r][i]);
+            }
+            return queens;
+          }
+        }
+
+        if (Q === 3 && N === 13) {
+          const offsets = Math.random() < 0.5 ? [0, 5, 9] : [0, 4, 8];
+          const flipC = Math.random() < 0.5;
+          const flipR = Math.random() < 0.5;
+          const trans = Math.random() < 0.5;
+          const queens = [];
+          for (let r = 0; r < 13; r++) {
+            for (const off of offsets) {
+              let rr = flipR ? 12 - r : r;
+              let cc = (2 * r + off) % 13;
+              if (flipC) cc = 12 - cc;
+              if (trans) { const t = rr; rr = cc; cc = t; }
+              queens.push(rr * 13 + cc);
+            }
+          }
+          return queens;
+        }
+        return null;
+      }
+
+      function getValidSubsets(cells, need, IS_TOUCHING, TOTAL_CELLS, maxSub = Infinity) {
+        const res = [];
+        const m = cells.length;
+        if (need === 0) return [[]];
+        if (m < need) return res;
+        if (need === 1) {
+          for (let i = 0; i < m && res.length < maxSub; i++) res.push([cells[i]]);
+          return res;
+        }
+        if (need === 2) {
+          for (let i = 0; i < m; i++) {
+            const ci = cells[i];
+            for (let j = i + 1; j < m; j++) {
+              if (!IS_TOUCHING[ci * TOTAL_CELLS + cells[j]]) {
+                res.push([ci, cells[j]]);
+                if (res.length >= maxSub) return res;
+              }
+            }
+          }
+          return res;
+        }
+        if (need === 3) {
+          for (let i = 0; i < m; i++) {
+            const ci = cells[i];
+            for (let j = i + 1; j < m; j++) {
+              const cj = cells[j];
+              if (IS_TOUCHING[ci * TOTAL_CELLS + cj]) continue;
+              for (let k = j + 1; k < m; k++) {
+                const ck = cells[k];
+                if (!IS_TOUCHING[ci * TOTAL_CELLS + ck] && !IS_TOUCHING[cj * TOTAL_CELLS + ck]) {
+                  res.push([ci, cj, ck]);
+                  if (res.length >= maxSub) return res;
+                }
+              }
+            }
+          }
+          return res;
+        }
+        return res;
+      }
+
+      function hasSingleRegionForcedCell(cells, geo, cfg) {
+        const { Q, CELLS, IS_TOUCHING } = geo;
+        const m = cells.length;
+        if (m < cfg.minReg) return true;
+        if (Q === 1) return false;
+
+        const subs = getValidSubsets(cells, Q, IS_TOUCHING, CELLS);
+        if (subs.length === 0) return true;
+        const freq = new Map();
+        for (let i = 0; i < subs.length; i++) {
+          const s = subs[i];
+          for (let j = 0; j < s.length; j++) {
+            freq.set(s[j], (freq.get(s[j]) || 0) + 1);
+          }
+        }
+        for (const cnt of freq.values()) {
+          if (cnt === subs.length) return true;
+        }
+        return false;
+      }
+
+      function maxRowConcentration(cells, geo) {
+        const { N, ROW_OF } = geo;
+        const rc = new Uint8Array(N);
+        let maxR = 0;
+        let distinctRows = 0;
+        for (let i = 0; i < cells.length; i++) {
+          const r = ROW_OF[cells[i]];
+          if (rc[r] === 0) distinctRows++;
+          rc[r]++;
+          if (rc[r] > maxR) maxR = rc[r];
+        }
+        return { maxR, distinctRows };
+      }
+
+      function buildInitialRegions(queens, geo, cfg) {
+        const { N, Q, CELLS, TARGET, ROW_OF, COL_OF, NEIGHBORS4 } = geo;
+
+        for (let attempt = 0; attempt < 35; attempt++) {
+          const terr = new Int16Array(CELLS).fill(-1);
+          const frontiers = Array.from({ length: TARGET }, () => []);
+          const speed = new Float32Array(TARGET);
+          const dirBias = Array.from({ length: TARGET }, () => [0, 0]);
+          const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+          for (let k = 0; k < TARGET; k++) {
+            const q = queens[k];
+            terr[q] = k;
+            if (cfg.diffKey === "easy") {
+              speed[k] = k < Q * 3 ? 0.08 : (k % 2 === 0 ? 1.0 : 1.85);
+            } else if (cfg.diffKey === "medium") {
+              speed[k] = k < Q * 2 ? 0.25 : (k % 3 === 0 ? 0.65 : 1.5);
+            } else {
+              speed[k] = k % 3 === 0 ? 0.45 : (k % 3 === 1 ? 1.0 : 1.75);
+            }
+            dirBias[k] = dirs[(Math.random() * 4) | 0];
+            for (const nb of NEIGHBORS4[q]) frontiers[k].push(nb);
+          }
+
+          let assigned = TARGET;
+          while (assigned < CELLS) {
+            const active = [];
+            for (let k = 0; k < TARGET; k++) {
+              const f = frontiers[k];
+              let write = 0;
+              for (let i = 0; i < f.length; i++) {
+                if (terr[f[i]] === -1) f[write++] = f[i];
+              }
+              f.length = write;
+              if (f.length > 0) active.push(k);
+            }
+            if (active.length === 0) break;
+
+            let totalW = 0;
+            for (const k of active) totalW += speed[k];
+            let r = Math.random() * totalW;
+            let chosenK = active[0];
+            for (const k of active) {
+              r -= speed[k];
+              if (r <= 0) { chosenK = k; break; }
+            }
+
+            const f = frontiers[chosenK];
+            let bestIdx = (Math.random() * f.length) | 0;
+            if (Math.random() < 0.65 && f.length > 1) {
+              const q = queens[chosenK];
+              const qr = ROW_OF[q], qc = COL_OF[q];
+              const [bdr, bdc] = dirBias[chosenK];
+              let bestScore = -999;
+              for (let i = 0; i < f.length; i++) {
+                const cell = f[i];
+                const score = (ROW_OF[cell] - qr) * bdr + (COL_OF[cell] - qc) * bdc + Math.random() * 1.5;
+                if (score > bestScore) { bestScore = score; bestIdx = i; }
+              }
+            }
+
+            const cell = f[bestIdx];
+            f[bestIdx] = f[f.length - 1];
+            f.pop();
+
+            if (terr[cell] === -1) {
+              terr[cell] = chosenK;
+              assigned++;
+              for (const nb of NEIGHBORS4[cell]) {
+                if (terr[nb] === -1) f.push(nb);
+              }
+            }
+          }
+
+          if (assigned !== CELLS) continue;
+
+          const terrCells = Array.from({ length: TARGET }, () => []);
+          const adj = Array.from({ length: TARGET }, () => new Set());
+          for (let i = 0; i < CELLS; i++) {
+            const t = terr[i];
+            terrCells[t].push(i);
+            for (const nb of NEIGHBORS4[i]) {
+              const nt = terr[nb];
+              if (nt !== t) adj[t].add(nt);
+            }
+          }
+
+          if (Q === 1) {
+            let valid = true;
+            for (let rIdx = 0; rIdx < N; rIdx++) {
+              const cells = terrCells[rIdx];
+              if (cells.length < cfg.minReg || cells.length > cfg.maxReg) { valid = false; break; }
+              const { maxR, distinctRows } = maxRowConcentration(cells, geo);
+              if (maxR > cfg.maxRow || (cells.length >= 4 && distinctRows < 2)) { valid = false; break; }
+            }
+            if (valid) return new Uint8Array(terr);
+            continue;
+          }
+
+          const groupAssigned = new Int8Array(TARGET).fill(-1);
+          const groups = new Array(N);
+          let gSteps = 0;
+
+          function checkComponentsDivisible() {
+            const seen = new Uint8Array(TARGET);
+            for (let i = 0; i < TARGET; i++) {
+              if (groupAssigned[i] !== -1 || seen[i]) continue;
+              const q = [i];
+              seen[i] = 1;
+              let head = 0;
+              while (head < q.length) {
+                const cur = q[head++];
+                for (const nb of adj[cur]) {
+                  if (groupAssigned[nb] === -1 && !seen[nb]) {
+                    seen[nb] = 1;
+                    q.push(nb);
+                  }
+                }
+              }
+              if (q.length % Q !== 0) return false;
+            }
+            return true;
+          }
+
+          function partitionBT(gIdx) {
+            if (++gSteps > 2500) return false;
+            if (gIdx === N) return true;
+
+            let pick = -1;
+            let minDeg = 999;
+            for (let u = 0; u < TARGET; u++) {
+              if (groupAssigned[u] !== -1) continue;
+              let deg = 0;
+              for (const v of adj[u]) if (groupAssigned[v] === -1) deg++;
+              if (deg === 0) return false;
+              if (deg < minDeg) { minDeg = deg; pick = u; }
+            }
+
+            const candidates = [];
+            if (Q === 2) {
+              for (const v of adj[pick]) {
+                if (groupAssigned[v] === -1) candidates.push([pick, v]);
+              }
+            } else {
+              const seenTriples = new Set();
+              const nbs1 = Array.from(adj[pick]).filter(v => groupAssigned[v] === -1);
+              for (let i = 0; i < nbs1.length; i++) {
+                const v = nbs1[i];
+                for (let j = i + 1; j < nbs1.length; j++) {
+                  const w = nbs1[j];
+                  const key = [pick, v, w].sort((a, b) => a - b).join(",");
+                  if (!seenTriples.has(key)) { seenTriples.add(key); candidates.push([pick, v, w]); }
+                }
+                for (const w of adj[v]) {
+                  if (w !== pick && groupAssigned[w] === -1) {
+                    const key = [pick, v, w].sort((a, b) => a - b).join(",");
+                    if (!seenTriples.has(key)) { seenTriples.add(key); candidates.push([pick, v, w]); }
+                  }
+                }
+              }
+            }
+
+            shuffle(candidates);
+            for (let cIdx = 0; cIdx < candidates.length; cIdx++) {
+              const grp = candidates[cIdx];
+              let merged = [];
+              for (let i = 0; i < grp.length; i++) merged = merged.concat(terrCells[grp[i]]);
+              if (merged.length < cfg.minReg || merged.length > cfg.maxReg) continue;
+              const { maxR, distinctRows } = maxRowConcentration(merged, geo);
+              if (maxR > cfg.maxRow) continue;
+              if (cfg.forbidForced && distinctRows < 2) continue;
+              if (cfg.forbidForced && hasSingleRegionForcedCell(merged, geo, cfg)) continue;
+
+              for (const t of grp) groupAssigned[t] = gIdx;
+              if (checkComponentsDivisible()) {
+                groups[gIdx] = grp;
+                if (partitionBT(gIdx + 1)) return true;
+              }
+              for (const t of grp) groupAssigned[t] = -1;
+            }
+            return false;
+          }
+
+          if (partitionBT(0)) {
+            const regOfCell = new Uint8Array(CELLS);
+            const terrToReg = new Uint8Array(TARGET);
+            for (let gIdx = 0; gIdx < N; gIdx++) {
+              for (const t of groups[gIdx]) terrToReg[t] = gIdx;
+            }
+            for (let i = 0; i < CELLS; i++) regOfCell[i] = terrToReg[terr[i]];
+            return regOfCell;
+          }
+        }
+        return null;
+      }
+
+      function buildUnits(regOfCell, geo) {
+        const { N, CELLS } = geo;
+        const units = Array.from({ length: 3 * N }, () => []);
+        for (let i = 0; i < CELLS; i++) {
+          units[geo.ROW_OF[i]].push(i);
+          units[N + geo.COL_OF[i]].push(i);
+          units[2 * N + regOfCell[i]].push(i);
+        }
+        return units;
+      }
+
+      function placeQueenInState(state, cell, geo) {
+        if (state[cell] === -1) return false;
+        if (state[cell] === 1) return true;
+        state[cell] = 1;
+        const nbs = geo.NEIGHBORS8[cell];
+        for (let i = 0; i < nbs.length; i++) {
+          const nb = nbs[i];
+          if (state[nb] === 1) return false;
+          state[nb] = -1;
+        }
+        return true;
+      }
+
+      function propagateState(state, units, geo, failInfo = null) {
+        const { N, Q, CELLS, IS_TOUCHING } = geo;
+        const numUnits = 3 * N;
+        let changed = true;
+
+        while (changed) {
+          changed = false;
+          for (let u = 0; u < numUnits; u++) {
+            const cells = units[u];
+            let qCount = 0;
+            const unk = [];
+            for (let i = 0; i < cells.length; i++) {
+              const c = cells[i];
+              if (state[c] === 1) qCount++;
+              else if (state[c] === 0) unk.push(c);
+            }
+
+            const need = Q - qCount;
+            if (need < 0 || unk.length < need) {
+              if (failInfo) failInfo.unit = u;
+              return false;
+            }
+
+            if (need === 0) {
+              for (let i = 0; i < unk.length; i++) {
+                state[unk[i]] = -1;
+                changed = true;
+              }
+              continue;
+            }
+
+            if (need === 1) {
+              if (unk.length === 1) {
+                if (!placeQueenInState(state, unk[0], geo)) {
+                  if (failInfo) failInfo.unit = u;
+                  return false;
+                }
+                changed = true;
+              }
+              continue;
+            }
+
+            if (need === 3 && unk.length > 15) continue;
+            if (need === 2 && unk.length > 18) continue;
+
+            const subs = getValidSubsets(unk, need, IS_TOUCHING, CELLS);
+            if (subs.length === 0) {
+              if (failInfo) failInfo.unit = u;
+              return false;
+            }
+
+            const freq = new Map();
+            for (let i = 0; i < subs.length; i++) {
+              const s = subs[i];
+              for (let j = 0; j < s.length; j++) {
+                freq.set(s[j], (freq.get(s[j]) || 0) + 1);
+              }
+            }
+            for (let i = 0; i < unk.length; i++) {
+              const c = unk[i];
+              const cnt = freq.get(c) || 0;
+              if (cnt === 0) {
+                state[c] = -1;
+                changed = true;
+              } else if (cnt === subs.length) {
+                if (!placeQueenInState(state, c, geo)) {
+                  if (failInfo) failInfo.unit = u;
+                  return false;
+                }
+                changed = true;
+              }
+            }
+          }
+        }
+        return true;
+      }
+
+      function solveCount(regOfCell, geo, limit = 2, fixedQueens = null, maxNodes = 8000, fixedXs = null) {
+        const { N, Q, CELLS, TARGET, IS_TOUCHING } = geo;
+        const units = buildUnits(regOfCell, geo);
+        const initState = new Int8Array(CELLS);
+
+        if (fixedQueens) {
+          for (const q of fixedQueens) {
+            if (!placeQueenInState(initState, q, geo)) return { count: 0, solutions: [] };
+          }
+        }
+        if (fixedXs) {
+          for (const x of fixedXs) {
+            if (initState[x] === 1) return { count: 0, solutions: [] };
+            initState[x] = -1;
+          }
+        }
+
+        let count = 0;
+        const solutions = [];
+        let nodes = 0;
+        const numUnits = 3 * N;
+
+        function dfs(state) {
+          if (count >= limit || ++nodes > maxNodes) return;
+          if (!propagateState(state, units, geo)) return;
+
+          let totalQ = 0;
+          let bestUnit = -1;
+          let bestChoices = null;
+          let bestUnk = null;
+          let minChoices = 99999;
+
+          for (let u = 0; u < numUnits; u++) {
+            const cells = units[u];
+            let qCount = 0;
+            const unk = [];
+            for (let i = 0; i < cells.length; i++) {
+              const c = cells[i];
+              if (state[c] === 1) qCount++;
+              else if (state[c] === 0) unk.push(c);
+            }
+            if (u < N) totalQ += qCount;
+            const need = Q - qCount;
+            if (need === 0) continue;
+
+            if (need === 1) {
+              if (unk.length < minChoices) {
+                minChoices = unk.length;
+                bestUnit = u;
+                bestUnk = unk;
+                bestChoices = unk.map(c => [c]);
+              }
+            } else {
+              if (need === 3 && unk.length > 15) continue;
+              const choices = getValidSubsets(unk, need, IS_TOUCHING, CELLS);
+              if (choices.length === 0) return;
+              if (choices.length < minChoices) {
+                minChoices = choices.length;
+                bestUnit = u;
+                bestUnk = unk;
+                bestChoices = choices;
+              }
+            }
+          }
+
+          if (bestUnit === -1) {
+            if (totalQ === TARGET) {
+              count++;
+              solutions.push(new Int8Array(state));
+            }
+            return;
+          }
+
+          for (let cIdx = 0; cIdx < bestChoices.length; cIdx++) {
+            const pick = bestChoices[cIdx];
+            const next = new Int8Array(state);
+            let ok = true;
+            for (let i = 0; i < pick.length; i++) {
+              if (!placeQueenInState(next, pick[i], geo)) { ok = false; break; }
+            }
+            if (!ok) continue;
+            for (let i = 0; i < bestUnk.length; i++) {
+              const cell = bestUnk[i];
+              if (next[cell] === 0) next[cell] = -1;
+            }
+            dfs(next);
+            if (count >= limit || nodes > maxNodes) return;
+          }
+        }
+
+        dfs(initState);
+        return { count, solutions, aborted: nodes > maxNodes };
+      }
+
+      function isConnectedWithout(regCells, excludedCell, geo) {
+        if (regCells.length <= 1) return false;
+        let start = -1;
+        const inReg = new Uint8Array(geo.CELLS);
+        for (let i = 0; i < regCells.length; i++) {
+          const c = regCells[i];
+          if (c !== excludedCell) {
+            inReg[c] = 1;
+            if (start === -1) start = c;
+          }
+        }
+        const queue = [start];
+        inReg[start] = 2;
+        let head = 0;
+        while (head < queue.length) {
+          const cur = queue[head++];
+          const nbs = geo.NEIGHBORS4[cur];
+          for (let i = 0; i < nbs.length; i++) {
+            const nb = nbs[i];
+            if (inReg[nb] === 1) {
+              inReg[nb] = 2;
+              queue.push(nb);
+            }
+          }
+        }
+        return queue.length === regCells.length - 1;
+      }
+
+      function makeUnique(regOfCell, queens, geo, cfg) {
+        const { N, CELLS, NEIGHBORS4 } = geo;
+        const reg = new Uint8Array(regOfCell);
+        const isTargetQ = new Uint8Array(CELLS);
+        for (const q of queens) isTargetQ[q] = 1;
+
+        const regCells = Array.from({ length: N }, () => []);
+        for (let i = 0; i < CELLS; i++) regCells[reg[i]].push(i);
+
+        const maxSteps = geo.Q === 3 ? 95 : 75;
+        for (let step = 0; step < maxSteps; step++) {
+          const res = solveCount(reg, geo, 2, null, geo.Q === 3 ? 10000 : 8000);
+          if (res.aborted || res.count === 0) return null;
+          if (res.count === 1) return reg;
+
+          let alt = res.solutions[0];
+          let differs = false;
+          for (let i = 0; i < CELLS; i++) {
+            if ((alt[i] === 1) !== (isTargetQ[i] === 1)) { differs = true; break; }
+          }
+          if (!differs && res.solutions.length > 1) alt = res.solutions[1];
+
+          const priorityCells = [];
+          const backupCells = [];
+          for (let i = 0; i < CELLS; i++) {
+            if (isTargetQ[i]) continue;
+            if (alt[i] === 1) priorityCells.push(i);
+            else backupCells.push(i);
+          }
+          shuffle(priorityCells);
+          shuffle(backupCells);
+          const candidates = priorityCells.concat(backupCells);
+
+          let moved = false;
+          for (let idx = 0; idx < candidates.length && !moved; idx++) {
+            const c = candidates[idx];
+            const oldR = reg[c];
+            if (regCells[oldR].length <= cfg.minReg) continue;
+
+            const nbs = shuffle(NEIGHBORS4[c].slice());
+            for (let nIdx = 0; nIdx < nbs.length; nIdx++) {
+              const newR = reg[nbs[nIdx]];
+              if (newR === oldR) continue;
+              if (regCells[newR].length >= cfg.maxReg) continue;
+
+              const newRC = regCells[newR].concat([c]);
+              const { maxR } = maxRowConcentration(newRC, geo);
+              if (maxR > cfg.maxRow) continue;
+              if (!isConnectedWithout(regCells[oldR], c, geo)) continue;
+
+              const oldRC = regCells[oldR].filter(x => x !== c);
+              if (cfg.forbidForced && (hasSingleRegionForcedCell(newRC, geo, cfg) || hasSingleRegionForcedCell(oldRC, geo, cfg))) continue;
+
+              reg[c] = newR;
+              regCells[oldR] = oldRC;
+              regCells[newR] = newRC;
+              moved = true;
+              break;
+            }
+          }
+          if (!moved) return null;
+        }
+        return null;
+      }
+
+      function analyzePuzzleLogic(regOfCell, geo) {
+        const { N, Q, CELLS, TARGET, ROW_OF, COL_OF, IS_TOUCHING } = geo;
+        const units = buildUnits(regOfCell, geo);
+        const state = new Int8Array(CELLS);
+
+        if (!propagateState(state, units, geo)) return { solvable: false };
+        let step0Queens = 0;
+        for (let i = 0; i < CELLS; i++) if (state[i] === 1) step0Queens++;
+
+        let tier2Count = 0;
+        let tier3Count = 0;
+        const numUnits = 3 * N;
+
+        for (let iter = 0; iter < 160; iter++) {
+          if (!propagateState(state, units, geo)) return { solvable: false };
+
+          let qTotal = 0;
+          for (let i = 0; i < CELLS; i++) if (state[i] === 1) qTotal++;
+          if (qTotal === TARGET) {
+            return { solvable: true, step0Queens, tier2Count, tier3Count };
+          }
+
+          let progress = false;
+
+          for (let u = 0; u < numUnits && !progress; u++) {
+            const cells = units[u];
+            let qCount = 0;
+            const unk = [];
+            for (let i = 0; i < cells.length; i++) {
+              if (state[cells[i]] === 1) qCount++;
+              else if (state[cells[i]] === 0) unk.push(cells[i]);
+            }
+            const need = Q - qCount;
+            if (need === 0) continue;
+            if (need === 3 && unk.length > 13) continue;
+
+            const subsets = getValidSubsets(unk, need, IS_TOUCHING, CELLS, 40);
+            if (subsets.length === 0) return { solvable: false };
+            if (subsets.length >= 40) continue;
+
+            const qRow = new Uint8Array(N);
+            const qCol = new Uint8Array(N);
+            const qReg = new Uint8Array(N);
+            for (let i = 0; i < CELLS; i++) {
+              if (state[i] === 1) {
+                qRow[ROW_OF[i]]++;
+                qCol[COL_OF[i]]++;
+                qReg[regOfCell[i]]++;
+              }
+            }
+
+            const inU = new Uint8Array(CELLS);
+            for (const c of cells) inU[c] = 1;
+
+            for (let x = 0; x < CELLS; x++) {
+              if (state[x] !== 0 || inU[x]) continue;
+              const xr = ROW_OF[x], xc = COL_OF[x], xreg = regOfCell[x];
+              let blockedByAll = true;
+              for (let sIdx = 0; sIdx < subsets.length; sIdx++) {
+                const sub = subsets[sIdx];
+                let blocked = false;
+                let addR = 0, addC = 0, addReg = 0;
+                for (let k = 0; k < sub.length; k++) {
+                  const sc = sub[k];
+                  if (IS_TOUCHING[sc * CELLS + x]) { blocked = true; break; }
+                  if (ROW_OF[sc] === xr) addR++;
+                  if (COL_OF[sc] === xc) addC++;
+                  if (regOfCell[sc] === xreg) addReg++;
+                }
+                if (!blocked) {
+                  if (qRow[xr] + addR >= Q || qCol[xc] + addC >= Q || qReg[xreg] + addReg >= Q) {
+                    blocked = true;
+                  }
+                }
+                if (!blocked) { blockedByAll = false; break; }
+              }
+              if (blockedByAll) {
+                state[x] = -1;
+                progress = true;
+              }
+            }
+          }
+
+          if (progress) {
+            tier2Count++;
+            continue;
+          }
+
+          for (let x = 0; x < CELLS; x++) {
+            if (state[x] !== 0) continue;
+
+            const testQ = new Int8Array(state);
+            if (!placeQueenInState(testQ, x, geo) || !propagateState(testQ, units, geo)) {
+              state[x] = -1;
+              progress = true;
+              tier3Count++;
+              break;
+            }
+
+            const testX = new Int8Array(state);
+            testX[x] = -1;
+            if (!propagateState(testX, units, geo)) {
+              if (!placeQueenInState(state, x, geo)) return { solvable: false };
+              progress = true;
+              tier3Count++;
+              break;
+            }
+          }
+
+          if (!progress) return { solvable: false };
+        }
+        return { solvable: false };
+      }
+
+      function matchesDifficulty(stats, diffKey, Q) {
+        if (!stats.solvable) return { exact: false, score: 0 };
+        if (diffKey === "easy") {
+          const exact = stats.tier2Count === 0 && stats.tier3Count === 0 && stats.step0Queens >= Q;
+          const score = (stats.tier3Count === 0 ? 10 : 0) + (stats.tier2Count === 0 ? 5 : 0) + Math.min(stats.step0Queens, 4);
+          return { exact, score };
+        }
+        if (diffKey === "medium") {
+          const exact = stats.tier3Count === 0 && stats.tier2Count >= 1 && stats.step0Queens <= Q * 2;
+          const score = (stats.tier3Count === 0 ? 10 : 0) + (stats.tier2Count >= 1 ? 5 : 0) + (stats.step0Queens <= Q * 2 ? 3 : 0);
+          return { exact, score };
+        }
+        const exact = stats.step0Queens === 0 && (stats.tier2Count + stats.tier3Count >= 1);
+        const score = (stats.step0Queens === 0 ? 10 : 0) + Math.min(stats.tier2Count + stats.tier3Count, 6);
+        return { exact, score };
+      }
+
+      function generatePuzzleAsync(modeQ, diffKey, token, callback) {
+        const cfg = getPuzzleConfig(modeQ, diffKey);
+        const geo = getGeo(cfg.N, cfg.Q);
+        const startTime = performance.now();
+        let bestCandidate = null;
+        let bestScore = -1;
+
+        function fallbackNow() {
+          if (bestCandidate) {
+            callback(bestCandidate, false);
+          } else {
+            const pool = FALLBACK_PUZZLES[modeQ];
+            const idx = (Math.random() * pool.length) | 0;
+            callback(new Uint8Array(pool[idx]), true);
+          }
+        }
+
+        function workChunk() {
+          if (token !== activeGenToken) return;
+          const chunkStart = performance.now();
+
+          try {
+            while (performance.now() - chunkStart < 22) {
+              if (token !== activeGenToken) return;
+              if (performance.now() - startTime >= GEN_TIMEOUT_MS) {
+                fallbackNow();
+                return;
+              }
+
+              const queens = findValidPlacement(geo);
+              if (!queens) continue;
+
+              const initReg = buildInitialRegions(queens, geo, cfg);
+              if (!initReg) continue;
+
+              const uniqueReg = makeUnique(initReg, queens, geo, cfg);
+              if (!uniqueReg) continue;
+
+              const stats = analyzePuzzleLogic(uniqueReg, geo);
+              const evalDiff = matchesDifficulty(stats, diffKey, cfg.Q);
+              if (evalDiff.exact) {
+                callback(uniqueReg, false);
+                return;
+              }
+              if (stats.solvable && evalDiff.score > bestScore) {
+                bestScore = evalDiff.score;
+                bestCandidate = uniqueReg;
+              }
+            }
+          } catch (e) {
+            fallbackNow();
+            return;
+          }
+
+          setTimeout(workChunk, 0);
+        }
+
+        setTimeout(workChunk, 0);
+      }
+
+      // ==================== 설정 ====================
+      let settings = {
+        darkMode: false,
+        paletteKey: "lavender"
+      };
+
+      function loadSettings() {
+        try {
+          const raw = localStorage.getItem(STORAGE_SETTINGS_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (typeof parsed.darkMode === "boolean") settings.darkMode = parsed.darkMode;
+            if (parsed.paletteKey && PALETTES[parsed.paletteKey]) settings.paletteKey = parsed.paletteKey;
+          }
+        } catch (e) {}
+      }
+
+      function saveSettings() {
+        try {
+          localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(settings));
+        } catch (e) {}
+      }
+
+      function getRegionColorObj(regIdx) {
+        const pal = PALETTES[settings.paletteKey] || PALETTES.lavender;
+        return pal.colors[regIdx % pal.colors.length];
+      }
+
+      function getRegionBg(regIdx) {
+        const obj = getRegionColorObj(regIdx);
+        return settings.darkMode ? obj.dark : obj.light;
+      }
+
+      function getUnitInfo(u, N) {
+        if (u < N) return { label: `${u + 1}번 가로줄`, regIdx: -1 };
+        if (u < 2 * N) return { label: `${u - N + 1}번 세로줄`, regIdx: -1 };
+        const regIdx = u - 2 * N;
+        const cObj = getRegionColorObj(regIdx);
+        const label = settings.paletteKey === "hidden" ? "파란 점선 구역" : `${cObj.name} 구역`;
+        return { label, regIdx, colorHex: getRegionBg(regIdx) };
+      }
+
+      // ==================== 힌트 탐색 ====================
+      function findLogicalHint(regOfCell, geo, manualArr, autoBlocked) {
+        const { N, Q, CELLS, ROW_OF, COL_OF, IS_TOUCHING } = geo;
+        const units = buildUnits(regOfCell, geo);
+        const state = new Int8Array(CELLS);
+
+        for (let i = 0; i < CELLS; i++) {
+          if (manualArr[i] === 2) {
+            if (!placeQueenInState(state, i, geo)) return null;
+          } else if (manualArr[i] === 1 || autoBlocked[i] === 1) {
+            state[i] = -1;
+          }
+        }
+
+        const numUnits = 3 * N;
+
+        for (let u = 0; u < numUnits; u++) {
+          const cells = units[u];
+          let qCount = 0;
+          const unk = [];
+          for (let i = 0; i < cells.length; i++) {
+            const c = cells[i];
+            if (state[c] === 1) qCount++;
+            else if (state[c] === 0) unk.push(c);
+          }
+          const need = Q - qCount;
+          if (need <= 0 || unk.length === 0) continue;
+
+          const uInfo = getUnitInfo(u, N);
+
+          if (need === 1 && unk.length === 1) {
+            return {
+              cell: unk[0],
+              type: "queen",
+              sourceCells: cells,
+              unitInfo: uInfo,
+              msgTail: `에 👑 1자리가 남아 노란 칸이 👑으로 확정됩니다!`
+            };
+          }
+
+          if (need === 1) continue;
+          if ((need === 3 && unk.length > 15) || (need === 2 && unk.length > 18)) continue;
+
+          const subs = getValidSubsets(unk, need, IS_TOUCHING, CELLS);
+          if (subs.length === 0) continue;
+
+          const freq = new Map();
+          for (let i = 0; i < subs.length; i++) {
+            const s = subs[i];
+            for (let j = 0; j < s.length; j++) freq.set(s[j], (freq.get(s[j]) || 0) + 1);
+          }
+
+          for (let i = 0; i < unk.length; i++) {
+            const c = unk[i];
+            const cnt = freq.get(c) || 0;
+            if (cnt === subs.length) {
+              return {
+                cell: c,
+                type: "queen",
+                sourceCells: cells,
+                unitInfo: uInfo,
+                msgTail: `의 남은 칸 배치상 노란 칸에는 반드시 👑이 들어가야 합니다!`
+              };
+            }
+            if (cnt === 0) {
+              return {
+                cell: c,
+                type: "x",
+                sourceCells: cells,
+                unitInfo: uInfo,
+                msgTail: `에 남은 퀸 ${need}개를 배치하려면 노란 칸은 ×가 되어야 합니다!`
+              };
+            }
+          }
+        }
+
+        for (let u = 0; u < numUnits; u++) {
+          const cells = units[u];
+          let qCount = 0;
+          const unk = [];
+          for (let i = 0; i < cells.length; i++) {
+            if (state[cells[i]] === 1) qCount++;
+            else if (state[cells[i]] === 0) unk.push(cells[i]);
+          }
+          const need = Q - qCount;
+          if (need <= 0) continue;
+          if (need === 3 && unk.length > 13) continue;
+
+          const subsets = getValidSubsets(unk, need, IS_TOUCHING, CELLS, 40);
+          if (subsets.length === 0 || subsets.length >= 40) continue;
+
+          const qRow = new Uint8Array(N);
+          const qCol = new Uint8Array(N);
+          const qReg = new Uint8Array(N);
+          for (let i = 0; i < CELLS; i++) {
+            if (state[i] === 1) {
+              qRow[ROW_OF[i]]++;
+              qCol[COL_OF[i]]++;
+              qReg[regOfCell[i]]++;
+            }
+          }
+
+          const inU = new Uint8Array(CELLS);
+          for (const c of cells) inU[c] = 1;
+          const uInfo = getUnitInfo(u, N);
+
+          for (let x = 0; x < CELLS; x++) {
+            if (state[x] !== 0 || inU[x]) continue;
+            const xr = ROW_OF[x], xc = COL_OF[x], xreg = regOfCell[x];
+            let blockedByAll = true;
+            for (let sIdx = 0; sIdx < subsets.length; sIdx++) {
+              const sub = subsets[sIdx];
+              let blocked = false;
+              let addR = 0, addC = 0, addReg = 0;
+              for (let k = 0; k < sub.length; k++) {
+                const sc = sub[k];
+                if (IS_TOUCHING[sc * CELLS + x]) { blocked = true; break; }
+                if (ROW_OF[sc] === xr) addR++;
+                if (COL_OF[sc] === xc) addC++;
+                if (regOfCell[sc] === xreg) addReg++;
+              }
+              if (!blocked) {
+                if (qRow[xr] + addR >= Q || qCol[xc] + addC >= Q || qReg[xreg] + addReg >= Q) {
+                  blocked = true;
+                }
+              }
+              if (!blocked) { blockedByAll = false; break; }
+            }
+            if (blockedByAll) {
+              return {
+                cell: x,
+                type: "x",
+                sourceCells: cells,
+                unitInfo: uInfo,
+                msgTail: `의 👑을 어디에 두더라도 노란 칸이 막히므로 ×가 확정됩니다!`
+              };
+            }
+          }
+        }
+
+        const unknownList = [];
+        for (let i = 0; i < CELLS; i++) {
+          if (state[i] === 0) unknownList.push(i);
+        }
+
+        for (let i = 0; i < unknownList.length; i++) {
+          const x = unknownList[i];
+          const testQ = new Int8Array(state);
+          const failQ = { unit: -1 };
+          if (!placeQueenInState(testQ, x, geo) || !propagateState(testQ, units, geo, failQ)) {
+            const fInfo = failQ.unit >= 0 ? getUnitInfo(failQ.unit, N) : null;
+            return {
+              cell: x,
+              type: "x",
+              sourceCells: failQ.unit >= 0 ? units[failQ.unit] : [],
+              unitInfo: fInfo,
+              isContradiction: true,
+              msgTail: fInfo
+                ? `에 퀸을 놓을 수 없게 되므로 노란 칸은 ×가 확정됩니다!`
+                : `노란 칸에 👑을 두면 모순이 생겨 ×가 확정됩니다!`
+            };
+          }
+
+          const testX = new Int8Array(state);
+          const failX = { unit: -1 };
+          testX[x] = -1;
+          if (!propagateState(testX, units, geo, failX)) {
+            const fInfo = failX.unit >= 0 ? getUnitInfo(failX.unit, N) : null;
+            return {
+              cell: x,
+              type: "queen",
+              sourceCells: failX.unit >= 0 ? units[failX.unit] : [],
+              unitInfo: fInfo,
+              isContradiction: true,
+              msgTail: fInfo
+                ? `을 채울 수 없게 되므로 노란 칸은 👑이 확정됩니다!`
+                : `노란 칸을 ×로 막으면 모순이 생겨 👑이 확정됩니다!`
+            };
+          }
+        }
+
+        const fixedQ = [];
+        const fixedX = [];
+        for (let i = 0; i < CELLS; i++) {
+          if (manualArr[i] === 2) fixedQ.push(i);
+          else if (manualArr[i] === 1 || autoBlocked[i] === 1) fixedX.push(i);
+        }
+        const solRes = solveCount(regOfCell, geo, 2, fixedQ, 12000, fixedX);
+        if (solRes.count >= 1 && unknownList.length > 0) {
+          const sol = solRes.solutions[0];
+          for (const x of unknownList) {
+            if (solRes.count === 1 || solRes.solutions[1][x] === sol[x]) {
+              const isQ = sol[x] === 1;
+              return {
+                cell: x,
+                type: isQ ? "queen" : "x",
+                sourceCells: [],
+                unitInfo: null,
+                msgTail: isQ
+                  ? "남은 경우의 수를 모두 따져보면 노란 칸이 👑으로 확정됩니다!"
+                  : "남은 경우의 수를 모두 따져보면 노란 칸은 ×로 확정됩니다!"
+              };
+            }
+          }
+        }
+
+        return null;
+      }
+
+      // ==================== 게임 상태 및 UI ====================
+      let currentModeQ = 1;
+      let currentDiff = "easy";
+      let currentGeo = getGeo(9, 1);
+      let currentRegions = new Uint8Array(81);
+      let manualState = new Uint8Array(81);
+      let history = [];   // 각 항목: [{ idx, prev, next }, ...]
+      let redoStack = []; // 앞으로 가기 스택
+      let hintCount = 0;
+      let timerSeconds = 0;
+      let timerInterval = null;
+      let isSolved = false;
+      let isGenerating = false;
+      let activeGenToken = 0;
+      let hintErrorSet = new Set();
+      let hintSourceSet = new Set();
+      let hintInfoTarget = null;
+      let lastHintSignature = "";
+      let activeHintObject = null;
+
+      const boardWrapperEl = document.getElementById("boardWrapper");
+      const boardEl = document.getElementById("board");
+      const loadingEl = document.getElementById("loadingOverlay");
+      const loadingTextEl = document.getElementById("loadingText");
+      const timerEl = document.getElementById("timer");
+      const queenCountEl = document.getElementById("queenCount");
+      const hintCountEl = document.getElementById("hintCount");
+      const statusBarEl = document.getElementById("statusBar");
+      const winBannerEl = document.getElementById("winBanner");
+      const winDetailsEl = document.getElementById("winDetails");
+      const modeBadgeEl = document.getElementById("modeBadge");
+
+      const btnUndo = document.getElementById("btnUndo");
+      const btnRedo = document.getElementById("btnRedo");
+      const btnReset = document.getElementById("btnReset");
+      const btnHint = document.getElementById("btnHint");
+      const btnNewGame = document.getElementById("btnNewGame");
+      const btnWinNewGame = document.getElementById("btnWinNewGame");
+      const btnSettings = document.getElementById("btnSettings");
+      const btnTutorial = document.getElementById("btnTutorial");
+      const modeBtns = document.querySelectorAll(".mode-btn");
+      const diffBtns = document.querySelectorAll(".diff-btn");
+
+      const settingsModalEl = document.getElementById("settingsModal");
+      const btnCloseSettings = document.getElementById("btnCloseSettings");
+      const toggleDarkMode = document.getElementById("toggleDarkMode");
+      const paletteGridEl = document.getElementById("paletteGrid");
+      const btnDownloadHtml = document.getElementById("btnDownloadHtml");
+
+      function syncBoardSize() {
+        const w = boardWrapperEl.offsetWidth;
+        if (w > 0) boardWrapperEl.style.height = `${w}px`;
+      }
+      window.addEventListener("resize", syncBoardSize);
+      window.addEventListener("orientationchange", () => setTimeout(syncBoardSize, 80));
+
+      function formatTime(sec) {
+        const m = String(Math.floor(sec / 60)).padStart(2, "0");
+        const s = String(sec % 60).padStart(2, "0");
+        return `${m}:${s}`;
+      }
+
+      function startTimer() {
+        stopTimer();
+        timerSeconds = 0;
+        timerEl.textContent = "00:00";
+        timerInterval = setInterval(() => {
+          if (!isSolved && !isGenerating) {
+            timerSeconds++;
+            timerEl.textContent = formatTime(timerSeconds);
+          }
+        }, 1000);
+      }
+
+      function stopTimer() {
+        if (timerInterval) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+        }
+      }
+
+      function setStatus(text, type = "") {
+        statusBarEl.textContent = text;
+        statusBarEl.className = "status-bar" + (type ? ` status-${type}` : "");
+      }
+
+      function renderHintStatus(hint) {
+        statusBarEl.innerHTML = "";
+        statusBarEl.className = "status-bar status-hint";
+
+        if (!hint.unitInfo) {
+          statusBarEl.textContent = `💡 ${hint.msgTail}`;
+          return;
+        }
+
+        const prefix = hint.isContradiction ? "💡 노란 칸에 👑/× 시 " : "💡 ";
+        statusBarEl.appendChild(document.createTextNode(prefix));
+
+        if (hint.unitInfo.regIdx >= 0) {
+          const sw = document.createElement("span");
+          sw.className = "status-swatch";
+          sw.style.backgroundColor = getRegionBg(hint.unitInfo.regIdx);
+          statusBarEl.appendChild(sw);
+        }
+
+        const strong = document.createElement("strong");
+        if (hint.unitInfo.regIdx >= 0) {
+          strong.textContent = getUnitInfo(2 * currentGeo.N + hint.unitInfo.regIdx, currentGeo.N).label;
+        } else {
+          strong.textContent = hint.unitInfo.label;
+        }
+        statusBarEl.appendChild(strong);
+        statusBarEl.appendChild(document.createTextNode(hint.msgTail));
+      }
+
+      function clearHintsVisual() {
+        hintErrorSet.clear();
+        hintSourceSet.clear();
+        hintInfoTarget = null;
+        lastHintSignature = "";
+        activeHintObject = null;
+      }
+
+      function updateModeAndDiffLabels() {
+        const { N, Q } = MODE_BASE[currentModeQ];
+        const diffLabel = DIFF_LABELS[currentDiff];
+        modeBadgeEl.textContent = `${N}×${N} · 구역당 ${Q}개 · ${diffLabel}`;
+
+        modeBtns.forEach(btn => {
+          btn.classList.toggle("active", Number(btn.dataset.q) === currentModeQ);
+        });
+        diffBtns.forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.diff === currentDiff);
+        });
+      }
+
+      function applySettingsToUI() {
+        document.body.classList.toggle("dark-mode", settings.darkMode);
+        document.body.classList.toggle("theme-hidden", settings.paletteKey === "hidden");
+        toggleDarkMode.checked = settings.darkMode;
+
+        paletteGridEl.innerHTML = "";
+        Object.keys(PALETTES).forEach(key => {
+          const pal = PALETTES[key];
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "palette-option" + (settings.paletteKey === key ? " active" : "");
+
+          const title = document.createElement("span");
+          title.textContent = pal.label;
+          btn.appendChild(title);
+
+          const desc = document.createElement("small");
+          desc.textContent = pal.desc;
+          btn.appendChild(desc);
+
+          const swatches = document.createElement("div");
+          swatches.className = "palette-swatches";
+          for (let i = 0; i < 5; i++) {
+            const dot = document.createElement("span");
+            dot.style.backgroundColor = settings.darkMode ? pal.colors[i].dark : pal.colors[i].light;
+            swatches.appendChild(dot);
+          }
+          btn.appendChild(swatches);
+
+          btn.addEventListener("click", () => {
+            settings.paletteKey = key;
+            saveSettings();
+            applySettingsToUI();
+            refreshBoardColors();
+            if (activeHintObject) renderHintStatus(activeHintObject);
+            renderAllTutorialBoards();
+          });
+
+          paletteGridEl.appendChild(btn);
+        });
+      }
+
+      function refreshBoardColors() {
+        const { N } = currentGeo;
+        const cellEls = boardEl.children;
+        const borderColor = getComputedStyle(document.body).getPropertyValue("--border-region").trim() || "#4D0019";
+        const bw = N === 13 ? "1.6px" : "2px";
+
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            const idx = r * N + c;
+            const cellEl = cellEls[idx];
+            if (!cellEl) continue;
+            const reg = currentRegions[idx];
+            cellEl.style.backgroundColor = getRegionBg(reg);
+
+            const shadows = [];
+            if (r > 0 && currentRegions[(r - 1) * N + c] !== reg) shadows.push(`inset 0 ${bw} 0 0 ${borderColor}`);
+            if (r < N - 1 && currentRegions[(r + 1) * N + c] !== reg) shadows.push(`inset 0 -${bw} 0 0 ${borderColor}`);
+            if (c > 0 && currentRegions[r * N + (c - 1)] !== reg) shadows.push(`inset ${bw} 0 0 0 ${borderColor}`);
+            if (c < N - 1 && currentRegions[r * N + (c + 1)] !== reg) shadows.push(`inset -${bw} 0 0 0 ${borderColor}`);
+            cellEl.style.boxShadow = shadows.length > 0 ? shadows.join(", ") : "";
+          }
+        }
+      }
+
+      function computeAutoBlocked() {
+        const { N, Q, CELLS, ROW_OF, COL_OF, NEIGHBORS8 } = currentGeo;
+        const autoBlocked = new Uint8Array(CELLS);
+        const rowCnt = new Uint8Array(N);
+        const colCnt = new Uint8Array(N);
+        const regCnt = new Uint8Array(N);
+
+        for (let i = 0; i < CELLS; i++) {
+          if (manualState[i] === 2) {
+            rowCnt[ROW_OF[i]]++;
+            colCnt[COL_OF[i]]++;
+            regCnt[currentRegions[i]]++;
+            const nbs = NEIGHBORS8[i];
+            for (let k = 0; k < nbs.length; k++) {
+              autoBlocked[nbs[k]] = 1;
+            }
+          }
+        }
+
+        for (let i = 0; i < CELLS; i++) {
+          if (manualState[i] === 2) {
+            autoBlocked[i] = 0;
+            continue;
+          }
+          if (rowCnt[ROW_OF[i]] >= Q || colCnt[COL_OF[i]] >= Q || regCnt[currentRegions[i]] >= Q) {
+            autoBlocked[i] = 1;
+          }
+        }
+        return autoBlocked;
+      }
+
+      function evaluateRules() {
+        const { N, Q, CELLS, TARGET, ROW_OF, COL_OF, IS_TOUCHING } = currentGeo;
+        const rowQueens = Array.from({ length: N }, () => []);
+        const colQueens = Array.from({ length: N }, () => []);
+        const regQueens = Array.from({ length: N }, () => []);
+        const allQueens = [];
+
+        for (let i = 0; i < CELLS; i++) {
+          if (manualState[i] === 2) {
+            allQueens.push(i);
+            rowQueens[ROW_OF[i]].push(i);
+            colQueens[COL_OF[i]].push(i);
+            regQueens[currentRegions[i]].push(i);
+          }
+        }
+
+        const violating = new Set();
+        const reasons = new Set();
+
+        for (let k = 0; k < N; k++) {
+          if (rowQueens[k].length > Q) {
+            reasons.add(`가로줄 ${k + 1} (${Q}개 초과)`);
+            rowQueens[k].forEach(q => violating.add(q));
+          }
+          if (colQueens[k].length > Q) {
+            reasons.add(`세로줄 ${k + 1} (${Q}개 초과)`);
+            colQueens[k].forEach(q => violating.add(q));
+          }
+          if (regQueens[k].length > Q) {
+            const rLabel = settings.paletteKey === "hidden" ? "동일 구역" : `${getRegionColorObj(k).name} 구역`;
+            reasons.add(`${rLabel} (${Q}개 초과)`);
+            regQueens[k].forEach(q => violating.add(q));
+          }
+        }
+
+        for (let i = 0; i < allQueens.length; i++) {
+          for (let j = i + 1; j < allQueens.length; j++) {
+            const q1 = allQueens[i], q2 = allQueens[j];
+            if (IS_TOUCHING[q1 * CELLS + q2]) {
+              reasons.add("인접한 퀸 충돌");
+              violating.add(q1);
+              violating.add(q2);
+            }
+          }
+        }
+
+        let complete = allQueens.length === TARGET && violating.size === 0;
+        if (complete) {
+          for (let k = 0; k < N; k++) {
+            if (rowQueens[k].length !== Q || colQueens[k].length !== Q || regQueens[k].length !== Q) {
+              complete = false;
+              break;
+            }
+          }
+        }
+
+        return { allQueens, violating, reasons: Array.from(reasons), complete };
+      }
+
+      // ==================== 탭 & 드래그-× (채우기/지우기) ====================
+      function getCellFromPoint(clientX, clientY) {
+        const rect = boardEl.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return -1;
+        if (clientX < rect.left || clientX >= rect.right || clientY < rect.top || clientY >= rect.bottom) {
+          return -1;
+        }
+        const N = currentGeo.N;
+        const c = Math.floor(((clientX - rect.left) / rect.width) * N);
+        const r = Math.floor(((clientY - rect.top) / rect.height) * N);
+        if (r < 0 || r >= N || c < 0 || c >= N) return -1;
+        return r * N + c;
+      }
+
+      let isPressing = false;
+      let pressMode = null;
+      let activeTouchId = null;
+      let startIdx = -1;
+      let lastIdx = -1;
+      let startX = 0;
+      let startY = 0;
+      let hasDragged = false;
+      let dragAction = "none";
+      let dragTouchedAutoX = false;
+      let dragBatch = [];
+      let dragVisited = new Set();
+      let dragAutoBlocked = null;
+      let lastTouchEndTime = 0;
+
+      function applyDragToCell(cellIdx) {
+        if (cellIdx < 0 || dragVisited.has(cellIdx)) return false;
+        dragVisited.add(cellIdx);
+
+        if (dragAction === "addX") {
+          if (manualState[cellIdx] !== 0) return false;
+          if (dragAutoBlocked && dragAutoBlocked[cellIdx] === 1) {
+            dragTouchedAutoX = true;
+            return false;
+          }
+          manualState[cellIdx] = 1;
+          dragBatch.push({ idx: cellIdx, prev: 0, next: 1 });
+          return true;
+        }
+
+        if (dragAction === "removeX") {
+          if (manualState[cellIdx] === 1) {
+            manualState[cellIdx] = 0;
+            dragBatch.push({ idx: cellIdx, prev: 1, next: 0 });
+            return true;
+          }
+          if (manualState[cellIdx] === 0 && dragAutoBlocked && dragAutoBlocked[cellIdx] === 1) {
+            dragTouchedAutoX = true;
+          }
+          return false;
+        }
+
+        return false;
+      }
+
+      function applyDragSegment(fromIdx, toIdx) {
+        if (toIdx < 0) return false;
+        if (fromIdx < 0) return applyDragToCell(toIdx);
+        const N = currentGeo.N;
+        const r1 = (fromIdx / N) | 0, c1 = fromIdx % N;
+        const r2 = (toIdx / N) | 0, c2 = toIdx % N;
+        const steps = Math.max(Math.abs(r2 - r1), Math.abs(c2 - c1));
+        let changed = false;
+        if (steps <= 1) {
+          if (applyDragToCell(toIdx)) changed = true;
+        } else {
+          for (let s = 1; s <= steps; s++) {
+            const t = s / steps;
+            const rr = Math.round(r1 + (r2 - r1) * t);
+            const cc = Math.round(c1 + (c2 - c1) * t);
+            if (applyDragToCell(rr * N + cc)) changed = true;
+          }
+        }
+        return changed;
+      }
+
+      function beginPress(mode, clientX, clientY, touchId = null) {
+        if (isSolved || isGenerating) return;
+        const idx = getCellFromPoint(clientX, clientY);
+        if (idx === -1) return;
+
+        isPressing = true;
+        pressMode = mode;
+        activeTouchId = touchId;
+        startIdx = idx;
+        lastIdx = idx;
+        startX = clientX;
+        startY = clientY;
+        hasDragged = false;
+        dragTouchedAutoX = false;
+        dragBatch = [];
+        dragVisited.clear();
+        dragAutoBlocked = computeAutoBlocked();
+
+        if (manualState[idx] === 1) dragAction = "removeX";
+        else if (manualState[idx] === 2) dragAction = "none";
+        else dragAction = "addX";
+      }
+
+      function movePress(clientX, clientY) {
+        if (!isPressing) return;
+        const curIdx = getCellFromPoint(clientX, clientY);
+        const dist = Math.hypot(clientX - startX, clientY - startY);
+
+        if (!hasDragged) {
+          if ((curIdx !== -1 && curIdx !== startIdx) || dist >= 14) {
+            hasDragged = true;
+            clearHintsVisual();
+            let changed = applyDragToCell(startIdx);
+            if (curIdx !== -1 && applyDragSegment(startIdx, curIdx)) changed = true;
+            if (curIdx !== -1) lastIdx = curIdx;
+            if (changed) updateCellsUI(false);
+          }
+          return;
+        }
+
+        if (curIdx !== -1 && curIdx !== lastIdx) {
+          const changed = applyDragSegment(lastIdx, curIdx);
+          lastIdx = curIdx;
+          if (changed) updateCellsUI(false);
+        }
+      }
+
+      function endPress() {
+        if (!isPressing) return;
+        const wasDragged = hasDragged;
+        const tapIdx = startIdx;
+        const batch = dragBatch;
+        const action = dragAction;
+        const touchedAuto = dragTouchedAutoX;
+
+        isPressing = false;
+        pressMode = null;
+        activeTouchId = null;
+        dragAutoBlocked = null;
+
+        if (!wasDragged) {
+          if (tapIdx !== -1) handleCellTap(tapIdx);
+        } else if (batch.length > 0) {
+          history.push(batch);
+          redoStack = [];
+          btnUndo.disabled = false;
+          btnRedo.disabled = true;
+          if (action === "removeX") {
+            setStatus(`드래그로 × ${batch.length}칸을 지웠습니다.`);
+          } else {
+            setStatus(`드래그로 × ${batch.length}칸을 채웠습니다.`);
+          }
+        } else if (touchedAuto) {
+          setStatus("자동으로 표시된 ×는 해당 👑을 취소하면 함께 사라집니다.", "info");
+        }
+      }
+
+      function cancelPress() {
+        if (!isPressing) return;
+        if (hasDragged && dragBatch.length > 0) {
+          history.push(dragBatch);
+          redoStack = [];
+          btnUndo.disabled = false;
+          btnRedo.disabled = true;
+        }
+        isPressing = false;
+        pressMode = null;
+        activeTouchId = null;
+        dragAutoBlocked = null;
+      }
+
+      boardEl.addEventListener("touchstart", (e) => {
+        if (e.touches.length > 1) { cancelPress(); return; }
+        e.preventDefault();
+        lastTouchEndTime = performance.now();
+        const t = e.changedTouches[0];
+        if (t) beginPress("touch", t.clientX, t.clientY, t.identifier);
+      }, { passive: false });
+
+      boardEl.addEventListener("touchmove", (e) => {
+        if (!isPressing || pressMode !== "touch") return;
+        e.preventDefault();
+        let targetTouch = null;
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          if (e.changedTouches[i].identifier === activeTouchId) { targetTouch = e.changedTouches[i]; break; }
+        }
+        if (!targetTouch) {
+          for (let i = 0; i < e.touches.length; i++) {
+            if (e.touches[i].identifier === activeTouchId) { targetTouch = e.touches[i]; break; }
+          }
+        }
+        if (targetTouch) movePress(targetTouch.clientX, targetTouch.clientY);
+      }, { passive: false });
+
+      boardEl.addEventListener("touchend", (e) => {
+        if (!isPressing || pressMode !== "touch") return;
+        let matched = false;
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          if (e.changedTouches[i].identifier === activeTouchId) { matched = true; break; }
+        }
+        if (!matched) return;
+        e.preventDefault();
+        lastTouchEndTime = performance.now();
+        endPress();
+      }, { passive: false });
+
+      boardEl.addEventListener("touchcancel", () => {
+        if (pressMode === "touch") { lastTouchEndTime = performance.now(); cancelPress(); }
+      }, { passive: false });
+
+      boardEl.addEventListener("mousedown", (e) => {
+        if (performance.now() - lastTouchEndTime < 700) return;
+        if (e.button !== 0) return;
+        e.preventDefault();
+        beginPress("mouse", e.clientX, e.clientY, null);
+      });
+
+      window.addEventListener("mousemove", (e) => {
+        if (isPressing && pressMode === "mouse") movePress(e.clientX, e.clientY);
+      });
+
+      window.addEventListener("mouseup", () => {
+        if (isPressing && pressMode === "mouse") endPress();
+      });
+
+      window.addEventListener("blur", cancelPress);
+
+      function renderBoardStructure() {
+        const { N } = currentGeo;
+        boardEl.style.setProperty("--grid-n", N);
+        boardEl.classList.toggle("grid-13", N === 13);
+        boardEl.innerHTML = "";
+        syncBoardSize();
+
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            const idx = r * N + c;
+            const cell = document.createElement("div");
+            cell.className = "cell";
+            cell.dataset.idx = idx;
+
+            const innerLine = document.createElement("div");
+            innerLine.className = "cell-inner-line";
+            cell.appendChild(innerLine);
+
+            boardEl.appendChild(cell);
+          }
+        }
+        refreshBoardColors();
+      }
+
+      function updateCellsUI(triggerShakeOnNewErrors = true) {
+        const { CELLS, TARGET } = currentGeo;
+        const autoBlocked = computeAutoBlocked();
+        const { allQueens, violating, reasons, complete } = evaluateRules();
+
+        queenCountEl.textContent = `${allQueens.length}/${TARGET}`;
+        btnUndo.disabled = history.length === 0 || isSolved || isGenerating;
+        btnRedo.disabled = redoStack.length === 0 || isSolved || isGenerating;
+        btnReset.disabled = isSolved || isGenerating;
+        btnHint.disabled = isSolved || isGenerating;
+
+        const cellEls = boardEl.children;
+        let winOrder = 0;
+        const sparkleStep = currentModeQ === 3 ? 32 : 65;
+
+        for (let i = 0; i < CELLS; i++) {
+          const cellEl = cellEls[i];
+          const mVal = manualState[i];
+          const isAutoX = mVal === 0 && autoBlocked[i] === 1;
+          const displayCode = mVal === 2 ? 2 : (mVal === 1 ? 1 : (isAutoX ? 3 : 0));
+
+          const prevCode = Number(cellEl.dataset.display || 0);
+          if (prevCode !== displayCode) {
+            cellEl.dataset.display = displayCode;
+            const oldMark = cellEl.querySelector(".cell-mark-x, .cell-queen");
+            if (oldMark) oldMark.remove();
+            if (displayCode === 1 || displayCode === 3) {
+              const span = document.createElement("span");
+              span.className = displayCode === 3 ? "cell-mark-x auto-x" : "cell-mark-x";
+              span.textContent = "×";
+              cellEl.appendChild(span);
+            } else if (displayCode === 2) {
+              const span = document.createElement("span");
+              span.className = "cell-queen";
+              span.textContent = "👑";
+              cellEl.appendChild(span);
+            }
+          }
+
+          if (violating.has(i)) {
+            if (!cellEl.classList.contains("cell-error")) {
+              cellEl.classList.add("cell-error");
+              if (triggerShakeOnNewErrors) {
+                const qSpan = cellEl.querySelector(".cell-queen");
+                if (qSpan) {
+                  qSpan.style.animation = "none";
+                  void qSpan.offsetWidth;
+                  qSpan.style.animation = "";
+                }
+              }
+            }
+          } else {
+            cellEl.classList.remove("cell-error");
+          }
+
+          cellEl.classList.toggle("cell-hint-pulse", hintErrorSet.has(i));
+          cellEl.classList.toggle("cell-hint-source", !complete && hintSourceSet.has(i));
+
+          const isInfoHint = !complete && hintInfoTarget && hintInfoTarget.cell === i;
+          cellEl.classList.toggle("cell-hint-info", Boolean(isInfoHint));
+          const oldTag = cellEl.querySelector(".cell-hint-tag");
+          if (isInfoHint) {
+            const wantText = hintInfoTarget.type === "queen" ? "👑?" : "×?";
+            if (!oldTag) {
+              const tag = document.createElement("span");
+              tag.className = "cell-hint-tag";
+              tag.textContent = wantText;
+              cellEl.appendChild(tag);
+            } else if (oldTag.textContent !== wantText) {
+              oldTag.textContent = wantText;
+            }
+          } else if (oldTag) {
+            oldTag.remove();
+          }
+
+          if (complete && mVal === 2) {
+            cellEl.classList.add("cell-win");
+            cellEl.style.setProperty("--sparkle-delay", `${winOrder * sparkleStep}ms`);
+            winOrder++;
+          } else {
+            cellEl.classList.remove("cell-win");
+            cellEl.style.removeProperty("--sparkle-delay");
+          }
+        }
+
+        if (complete && !isSolved) {
+          onPuzzleComplete();
+        } else if (!isSolved) {
+          if (violating.size > 0) {
+            setStatus(`규칙 위반: ${reasons.join(" · ")}`, "error");
+          } else if (allQueens.length === TARGET) {
+            setStatus(`${TARGET}개를 모두 놓았지만 아직 부족한 줄이나 구역이 있습니다.`, "error");
+          }
+        }
+      }
+
+      function handleCellTap(idx) {
+        if (isSolved || isGenerating) return;
+        clearHintsVisual();
+
+        const autoBlocked = computeAutoBlocked();
+        const prev = manualState[idx];
+        let next;
+
+        if (prev === 0 && autoBlocked[idx] === 1) {
+          next = 2;
+        } else {
+          next = (prev + 1) % 3;
+        }
+
+        manualState[idx] = next;
+        history.push([{ idx, prev, next }]);
+        redoStack = [];
+
+        if (next !== 2) {
+          setStatus("탭: × → 👑 → 취소 · 빈 칸 드래그: × 채우기 · × 드래그: × 지우기");
+        }
+        updateCellsUI(true);
+      }
+
+      function onPuzzleComplete() {
+        isSolved = true;
+        clearHintsVisual();
+        stopTimer();
+        btnUndo.disabled = true;
+        btnRedo.disabled = true;
+        btnReset.disabled = true;
+        btnHint.disabled = true;
+
+        setStatus("🎉 모든 규칙을 완벽히 만족했습니다! 퀸즈 마스터!", "ok");
+        winDetailsEl.textContent = `${currentGeo.N}×${currentGeo.N} (${currentModeQ}퀸 · ${DIFF_LABELS[currentDiff]}) · 시간: ${formatTime(timerSeconds)} · 힌트: ${hintCount}회`;
+        winBannerEl.classList.add("active");
+      }
+
+      function handleUndo() {
+        if (isSolved || isGenerating || history.length === 0) return;
+        clearHintsVisual();
+        const batch = history.pop();
+        for (let i = batch.length - 1; i >= 0; i--) {
+          manualState[batch[i].idx] = batch[i].prev;
+        }
+        redoStack.push(batch);
+        setStatus("이전 단계로 되돌렸습니다.");
+        updateCellsUI(false);
+      }
+
+      function handleRedo() {
+        if (isSolved || isGenerating || redoStack.length === 0) return;
+        clearHintsVisual();
+        const batch = redoStack.pop();
+        for (let i = 0; i < batch.length; i++) {
+          manualState[batch[i].idx] = batch[i].next;
+        }
+        history.push(batch);
+        setStatus("앞으로 다시 실행했습니다.");
+        updateCellsUI(true);
+      }
+
+      function handleReset() {
+        if (isSolved || isGenerating) return;
+        clearHintsVisual();
+        manualState.fill(0);
+        history = [];
+        redoStack = [];
+        setStatus("보드를 초기화했습니다.");
+        updateCellsUI(false);
+      }
+
+      function handleHint() {
+        if (isSolved || isGenerating) return;
+
+        const autoBlocked = computeAutoBlocked();
+        const { allQueens, violating, reasons } = evaluateRules();
+
+        if (violating.size > 0) {
+          clearHintsVisual();
+          hintCount++;
+          hintCountEl.textContent = hintCount;
+          violating.forEach(q => hintErrorSet.add(q));
+          setStatus(`💡 먼저 규칙 위반 퀸을 수정해 주세요: ${reasons.join(" · ")}`, "error");
+          updateCellsUI(true);
+          return;
+        }
+
+        const queenCheck = solveCount(currentRegions, currentGeo, 1, allQueens, 12000);
+        if (queenCheck.count === 0) {
+          clearHintsVisual();
+          const badQueens = [];
+          for (let i = 0; i < allQueens.length; i++) {
+            const withoutOne = allQueens.filter((_, idx) => idx !== i);
+            const checkOne = solveCount(currentRegions, currentGeo, 1, withoutOne, 12000);
+            if (checkOne.count >= 1) badQueens.push(allQueens[i]);
+          }
+          if (badQueens.length === 0) {
+            const fullSol = solveCount(currentRegions, currentGeo, 1, null, 12000);
+            if (fullSol.count >= 1) {
+              const sol = fullSol.solutions[0];
+              for (const q of allQueens) if (sol[q] !== 1) badQueens.push(q);
+            } else {
+              allQueens.forEach(q => badQueens.push(q));
+            }
+          }
+          hintCount++;
+          hintCountEl.textContent = hintCount;
+          badQueens.forEach(q => hintErrorSet.add(q));
+          setStatus(`💡 표시된 퀸(${badQueens.length}개)이 있으면 완성할 수 없어 먼저 수정해야 합니다.`, "error");
+          updateCellsUI(true);
+          return;
+        }
+
+        const manualXs = [];
+        for (let i = 0; i < currentGeo.CELLS; i++) {
+          if (manualState[i] === 1) manualXs.push(i);
+        }
+        if (manualXs.length > 0) {
+          const xCheck = solveCount(currentRegions, currentGeo, 1, allQueens, 12000, manualXs);
+          if (xCheck.count === 0) {
+            clearHintsVisual();
+            const validSol = queenCheck.solutions[0];
+            const badXs = [];
+            for (const mx of manualXs) {
+              if (validSol[mx] === 1) badXs.push(mx);
+            }
+            if (badXs.length === 0) manualXs.forEach(mx => badXs.push(mx));
+            hintCount++;
+            hintCountEl.textContent = hintCount;
+            badXs.forEach(x => hintErrorSet.add(x));
+            setStatus(`💡 잘못 표시된 ×(${badXs.length}개) 때문에 완성할 수 없습니다. 강조된 칸을 확인하세요!`, "error");
+            updateCellsUI(true);
+            return;
+          }
+        }
+
+        hintErrorSet.clear();
+        const hint = findLogicalHint(currentRegions, currentGeo, manualState, autoBlocked);
+        if (hint) {
+          const sig = `${hint.cell}_${hint.type}`;
+          if (sig !== lastHintSignature) {
+            hintCount++;
+            hintCountEl.textContent = hintCount;
+            lastHintSignature = sig;
+          }
+          hintSourceSet = new Set(hint.sourceCells || []);
+          hintInfoTarget = { cell: hint.cell, type: hint.type };
+          activeHintObject = hint;
+          renderHintStatus(hint);
+          updateCellsUI(false);
+        } else {
+          setStatus("💡 더 이상 추론할 칸이 없거나 이미 완성에 근접했습니다!", "info");
+        }
+      }
+
+      function startNewGame(modeOverride = null, diffOverride = null) {
+        if (modeOverride !== null) currentModeQ = modeOverride;
+        if (diffOverride !== null) currentDiff = diffOverride;
+
+        const cfg = getPuzzleConfig(currentModeQ, currentDiff);
+        currentGeo = getGeo(cfg.N, cfg.Q);
+        updateModeAndDiffLabels();
+        syncBoardSize();
+
+        activeGenToken++;
+        const myToken = activeGenToken;
+
+        isPressing = false;
+        isGenerating = true;
+        isSolved = false;
+        clearHintsVisual();
+        stopTimer();
+        timerSeconds = 0;
+        timerEl.textContent = "00:00";
+        queenCountEl.textContent = `0/${currentGeo.TARGET}`;
+
+        winBannerEl.classList.remove("active");
+        loadingTextEl.textContent = `${cfg.N}×${cfg.N} (${cfg.Q}퀸 · ${DIFF_LABELS[currentDiff]}) 퍼즐 생성 중...`;
+        loadingEl.classList.add("active");
+        btnUndo.disabled = true;
+        btnRedo.disabled = true;
+        btnReset.disabled = true;
+        btnHint.disabled = true;
+        btnNewGame.disabled = true;
+        setStatus(`논리로 풀 수 있는 ${DIFF_LABELS[currentDiff]} 난이도 퍼즐을 생성 중입니다...`, "info");
+
+        generatePuzzleAsync(currentModeQ, currentDiff, myToken, (regions, usedFallback) => {
+          if (myToken !== activeGenToken) return;
+
+          currentRegions = regions;
+          manualState = new Uint8Array(currentGeo.CELLS);
+          history = [];
+          redoStack = [];
+          hintCount = 0;
+          hintCountEl.textContent = "0";
+          clearHintsVisual();
+
+          isGenerating = false;
+          btnNewGame.disabled = false;
+          loadingEl.classList.remove("active");
+
+          renderBoardStructure();
+          updateCellsUI(false);
+          startTimer();
+
+          if (usedFallback) {
+            setStatus(`검증된 예비 퍼즐을 불러왔습니다. 👑 ${cfg.Q}개씩 배치하세요!`);
+          } else {
+            setStatus(`준비 완료! 빈 칸 드래그로 × 채우기, × 드래그로 × 지우기!`);
+          }
+        });
+      }
+
+      // ==================== HTML 파일 자체 저장 ====================
+      function downloadSelfAsHtml() {
+        try {
+          const clone = document.documentElement.cloneNode(true);
+          const cBody = clone.querySelector("body");
+          if (cBody) cBody.classList.remove("dark-mode", "theme-hidden");
+
+          ["board", "paletteGrid", "tutStep1Board", "tutStep2Board", "tutPracticeBoard"].forEach(id => {
+            const el = clone.querySelector("#" + id);
+            if (el) el.innerHTML = "";
+          });
+
+          ["settingsModal", "tutorialModal", "winBanner", "loadingOverlay"].forEach(id => {
+            const el = clone.querySelector("#" + id);
+            if (el) el.classList.remove("active");
+          });
+
+          const bw = clone.querySelector("#boardWrapper");
+          if (bw) bw.removeAttribute("style");
+          const brd = clone.querySelector("#board");
+          if (brd) {
+            brd.className = "board";
+            brd.removeAttribute("style");
+          }
+
+          const sb = clone.querySelector("#statusBar");
+          if (sb) {
+            sb.className = "status-bar";
+            sb.textContent = "탭: × → 👑 → 취소 · 빈 칸 드래그: × 채우기 · × 드래그: × 지우기";
+          }
+
+          const badge = clone.querySelector("#modeBadge");
+          if (badge) badge.textContent = "9×9 · 구역당 1개 · 쉬움";
+          const qc = clone.querySelector("#queenCount");
+          if (qc) qc.textContent = "0/9";
+          const tm = clone.querySelector("#timer");
+          if (tm) tm.textContent = "00:00";
+          const hc = clone.querySelector("#hintCount");
+          if (hc) hc.textContent = "0";
+
+          clone.querySelectorAll(".mode-btn").forEach(b => {
+            b.classList.toggle("active", b.getAttribute("data-q") === "1");
+          });
+          clone.querySelectorAll(".diff-btn").forEach(b => {
+            b.classList.toggle("active", b.getAttribute("data-diff") === "easy");
+          });
+          ["btnUndo", "btnRedo"].forEach(id => {
+            const b = clone.querySelector("#" + id);
+            if (b) b.setAttribute("disabled", "disabled");
+          });
+          ["btnReset", "btnHint", "btnNewGame"].forEach(id => {
+            const b = clone.querySelector("#" + id);
+            if (b) b.removeAttribute("disabled");
+          });
+
+          const htmlContent = "<!DOCTYPE html>\n" + clone.outerHTML;
+          const blob = new Blob([htmlContent], { type: "text/html;charset=utf-8" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "queens-master.html";
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+        } catch (err) {
+          alert("현재 창에서는 자동 다운로드가 제한되어 있습니다. 코드 블록을 복사해 queens-master.html로 저장해 주세요.");
+        }
+      }
+
+      // ==================== 체험형·시각화 튜토리얼 ====================
+      const tutorialModalEl = document.getElementById("tutorialModal");
+      const btnCloseTutorial = document.getElementById("btnCloseTutorial");
+      const btnTutPrev = document.getElementById("btnTutPrev");
+      const btnTutNext = document.getElementById("btnTutNext");
+      const tutSteps = document.querySelectorAll(".tut-step");
+      const tutDots = document.querySelectorAll(".tut-dot");
+
+      // Step 1: 3x3 인접 차단 데모
+      const tutStep1BoardEl = document.getElementById("tutStep1Board");
+      const tutStep1StatusEl = document.getElementById("tutStep1Status");
+      let tut1QueenIdx = 4; // 시작: 정중앙 (1,1)
+
+      function renderTutStep1() {
+        tutStep1BoardEl.innerHTML = "";
+        const qr = (tut1QueenIdx / 3) | 0, qc = tut1QueenIdx % 3;
+        const borderColor = getComputedStyle(document.body).getPropertyValue("--border-region").trim() || "#4D0019";
+        const step1Regs = [0, 0, 1, 0, 2, 1, 2, 2, 1];
+
+        for (let r = 0; r < 3; r++) {
+          for (let c = 0; c < 3; c++) {
+            const idx = r * 3 + c;
+            const reg = step1Regs[idx];
+            const cell = document.createElement("div");
+            cell.className = "mini-cell";
+            cell.style.backgroundColor = getRegionBg(reg);
+
+            const sh = [];
+            if (r > 0 && step1Regs[(r - 1) * 3 + c] !== reg) sh.push(`inset 0 2px 0 0 ${borderColor}`);
+            if (r < 2 && step1Regs[(r + 1) * 3 + c] !== reg) sh.push(`inset 0 -2px 0 0 ${borderColor}`);
+            if (c > 0 && step1Regs[r * 3 + (c - 1)] !== reg) sh.push(`inset 2px 0 0 0 ${borderColor}`);
+            if (c < 2 && step1Regs[r * 3 + (c + 1)] !== reg) sh.push(`inset -2px 0 0 0 ${borderColor}`);
+            if (sh.length > 0) cell.style.boxShadow = sh.join(", ");
+
+            if (idx === tut1QueenIdx) {
+              cell.textContent = "👑";
+            } else {
+              const isTouch = Math.abs(r - qr) <= 1 && Math.abs(c - qc) <= 1;
+              const isLineOrReg = r === qr || c === qc || reg === step1Regs[tut1QueenIdx];
+              if (isTouch || isLineOrReg) {
+                cell.classList.add("mini-blocked");
+                const x = document.createElement("span");
+                x.className = "mini-x auto";
+                x.textContent = "×";
+                cell.appendChild(x);
+              }
+            }
+
+            cell.addEventListener("click", () => {
+              tut1QueenIdx = idx;
+              renderTutStep1();
+              tutStep1StatusEl.textContent = `(${r + 1}행 ${c + 1}열)에 👑을 두면 빨간 칸들이 모두 막힙니다!`;
+            });
+            tutStep1BoardEl.appendChild(cell);
+          }
+        }
+      }
+
+      // Step 2: 3x4 조작법 직접 체험 (드래그 채우기 / 드래그 지우기 / 퀸 배치)
+      const tutStep2BoardEl = document.getElementById("tutStep2Board");
+      const btnTut2Reset = document.getElementById("btnTut2Reset");
+      const tutTaskAddEl = document.getElementById("tutTaskAdd");
+      const tutTaskDelEl = document.getElementById("tutTaskDel");
+      const tutTaskQueenEl = document.getElementById("tutTaskQueen");
+      let tut2Manual = new Uint8Array(12);
+      let tut2Done = { add: false, del: false, queen: false };
+
+      function resetTut2() {
+        tut2Manual.fill(0);
+        // 미리 지우기 연습용 × 3칸 준비 (아래줄 8, 9, 10)
+        tut2Manual[8] = 1; tut2Manual[9] = 1; tut2Manual[10] = 1;
+        tut2Done = { add: false, del: false, queen: false };
+        renderTutStep2();
+      }
+
+      function computeTut2Auto() {
+        const auto = new Uint8Array(12);
+        const rCnt = new Uint8Array(3), cCnt = new Uint8Array(4);
+        for (let i = 0; i < 12; i++) {
+          if (tut2Manual[i] === 2) {
+            const r = (i / 4) | 0, c = i % 4;
+            rCnt[r]++; cCnt[c]++;
+            for (let dr = -1; dr <= 1; dr++) {
+              for (let dc = -1; dc <= 1; dc++) {
+                if (dr === 0 && dc === 0) continue;
+                const nr = r + dr, nc = c + dc;
+                if (nr >= 0 && nr < 3 && nc >= 0 && nc < 4) auto[nr * 4 + nc] = 1;
+              }
+            }
+          }
+        }
+        for (let i = 0; i < 12; i++) {
+          if (tut2Manual[i] === 2) { auto[i] = 0; continue; }
+          const r = (i / 4) | 0, c = i % 4;
+          if (rCnt[r] >= 1 || cCnt[c] >= 1) auto[i] = 1;
+        }
+        return auto;
+      }
+
+      function renderTutStep2() {
+        tutStep2BoardEl.innerHTML = "";
+        const auto = computeTut2Auto();
+        for (let i = 0; i < 12; i++) {
+          const cell = document.createElement("div");
+          cell.className = "mini-cell";
+          cell.style.backgroundColor = getRegionBg((i / 4) | 0);
+          if (tut2Manual[i] === 2) {
+            cell.textContent = "👑";
+          } else if (tut2Manual[i] === 1) {
+            const sp = document.createElement("span");
+            sp.className = "mini-x";
+            sp.textContent = "×";
+            cell.appendChild(sp);
+          } else if (auto[i] === 1) {
+            const sp = document.createElement("span");
+            sp.className = "mini-x auto";
+            sp.textContent = "×";
+            cell.appendChild(sp);
+          }
+          tutStep2BoardEl.appendChild(cell);
+        }
+
+        tutTaskAddEl.classList.toggle("done", tut2Done.add);
+        tutTaskAddEl.textContent = `${tut2Done.add ? "✅" : "⬜"} 빈 칸을 길게 드래그해 × 채우기`;
+        tutTaskDelEl.classList.toggle("done", tut2Done.del);
+        tutTaskDelEl.textContent = `${tut2Done.del ? "✅" : "⬜"} × 칸(맨 아랫줄)에서 드래그해 × 지우기`;
+        tutTaskQueenEl.classList.toggle("done", tut2Done.queen);
+        tutTaskQueenEl.textContent = `${tut2Done.queen ? "✅" : "⬜"} 칸을 2번 탭해 👑 놓기 (자동 × 확인!)`;
+      }
+
+      (function bindTut2Events() {
+        let active = false, mode = null, tid = null, sIdx = -1, lIdx = -1, sX = 0, sY = 0, dragged = false, action = "addX", visited = new Set(), autoSnap = null, lastTE = 0, changedCnt = 0;
+
+        function getCell(cx, cy) {
+          const rect = tutStep2BoardEl.getBoundingClientRect();
+          if (cx < rect.left || cx >= rect.right || cy < rect.top || cy >= rect.bottom) return -1;
+          const c = Math.floor(((cx - rect.left) / rect.width) * 4);
+          const r = Math.floor(((cy - rect.top) / rect.height) * 3);
+          return (r >= 0 && r < 3 && c >= 0 && c < 4) ? r * 4 + c : -1;
+        }
+
+        function applyD(idx) {
+          if (idx < 0 || visited.has(idx)) return;
+          visited.add(idx);
+          if (action === "addX" && tut2Manual[idx] === 0 && (!autoSnap || autoSnap[idx] === 0)) {
+            tut2Manual[idx] = 1; changedCnt++;
+          } else if (action === "removeX" && tut2Manual[idx] === 1) {
+            tut2Manual[idx] = 0; changedCnt++;
+          }
+        }
+
+        function sP(m, cx, cy, id = null) {
+          const idx = getCell(cx, cy);
+          if (idx === -1) return;
+          active = true; mode = m; tid = id; sIdx = idx; lIdx = idx; sX = cx; sY = cy; dragged = false; changedCnt = 0;
+          visited.clear(); autoSnap = computeTut2Auto();
+          action = tut2Manual[idx] === 1 ? "removeX" : (tut2Manual[idx] === 2 ? "none" : "addX");
+        }
+
+        function mP(cx, cy) {
+          if (!active) return;
+          const cur = getCell(cx, cy);
+          if (!dragged) {
+            if ((cur !== -1 && cur !== sIdx) || Math.hypot(cx - sX, cy - sY) >= 12) {
+              dragged = true;
+              applyD(sIdx);
+              if (cur !== -1) { applyD(cur); lIdx = cur; }
+              renderTutStep2();
+            }
+            return;
+          }
+          if (cur !== -1 && cur !== lIdx) {
+            applyD(cur);
+            lIdx = cur;
+            renderTutStep2();
+          }
+        }
+
+        function eP() {
+          if (!active) return;
+          const wasD = dragged, idx = sIdx, act = action, cnt = changedCnt;
+          active = false; mode = null; tid = null; autoSnap = null;
+          if (!wasD && idx !== -1) {
+            const auto = computeTut2Auto();
+            const next = (tut2Manual[idx] === 0 && auto[idx] === 1) ? 2 : (tut2Manual[idx] + 1) % 3;
+            tut2Manual[idx] = next;
+            if (next === 2) tut2Done.queen = true;
+            renderTutStep2();
+          } else if (wasD && cnt > 0) {
+            if (act === "addX") tut2Done.add = true;
+            if (act === "removeX") tut2Done.del = true;
+            renderTutStep2();
+          }
+        }
+
+        tutStep2BoardEl.addEventListener("touchstart", (e) => {
+          e.preventDefault(); lastTE = performance.now();
+          const t = e.changedTouches[0];
+          if (t) sP("touch", t.clientX, t.clientY, t.identifier);
+        }, { passive: false });
+        tutStep2BoardEl.addEventListener("touchmove", (e) => {
+          if (!active || mode !== "touch") return;
+          e.preventDefault();
+          const t = Array.from(e.changedTouches).find(x => x.identifier === tid) || e.touches[0];
+          if (t) mP(t.clientX, t.clientY);
+        }, { passive: false });
+        tutStep2BoardEl.addEventListener("touchend", (e) => {
+          if (!active || mode !== "touch") return;
+          e.preventDefault(); lastTE = performance.now(); eP();
+        }, { passive: false });
+        tutStep2BoardEl.addEventListener("touchcancel", () => { active = false; }, { passive: false });
+        tutStep2BoardEl.addEventListener("mousedown", (e) => {
+          if (performance.now() - lastTE < 700 || e.button !== 0) return;
+          e.preventDefault(); sP("mouse", e.clientX, e.clientY);
+        });
+        window.addEventListener("mousemove", (e) => { if (active && mode === "mouse") mP(e.clientX, e.clientY); });
+        window.addEventListener("mouseup", () => { if (active && mode === "mouse") eP(); });
+      })();
+
+      btnTut2Reset.addEventListener("click", resetTut2);
+
+      // Step 3: 4x4 미니 연습 퍼즐 + 연습 힌트
+      const tutPracticeBoardEl = document.getElementById("tutPracticeBoard");
+      const tutPracticeStatusEl = document.getElementById("tutPracticeStatus");
+      const btnTutReset = document.getElementById("btnTutReset");
+      const btnTutHint = document.getElementById("btnTutHint");
+      const TUT_REGIONS = [
+        0, 0, 1, 1,
+        2, 2, 1, 1,
+        2, 2, 3, 3,
+        2, 3, 3, 3
+      ];
+      const TUT_GEO = createGeo(4, 1);
+      let tutManual = new Uint8Array(16);
+      let tutHintInfo = null; // { cell, srcCells }
+
+      function renderTutPracticeBoard() {
+        tutPracticeBoardEl.innerHTML = "";
+        const borderColor = getComputedStyle(document.body).getPropertyValue("--border-region").trim() || "#4D0019";
+        for (let r = 0; r < 4; r++) {
+          for (let c = 0; c < 4; c++) {
+            const idx = r * 4 + c;
+            const reg = TUT_REGIONS[idx];
+            const cell = document.createElement("div");
+            cell.className = "mini-cell";
+            cell.style.backgroundColor = getRegionBg(reg);
+
+            const sh = [];
+            if (r > 0 && TUT_REGIONS[(r - 1) * 4 + c] !== reg) sh.push(`inset 0 2px 0 0 ${borderColor}`);
+            if (r < 3 && TUT_REGIONS[(r + 1) * 4 + c] !== reg) sh.push(`inset 0 -2px 0 0 ${borderColor}`);
+            if (c > 0 && TUT_REGIONS[r * 4 + (c - 1)] !== reg) sh.push(`inset 2px 0 0 0 ${borderColor}`);
+            if (c < 3 && TUT_REGIONS[r * 4 + (c + 1)] !== reg) sh.push(`inset -2px 0 0 0 ${borderColor}`);
+            if (sh.length > 0) cell.style.boxShadow = sh.join(", ");
+
+            tutPracticeBoardEl.appendChild(cell);
+          }
+        }
+        updateTutPracticeUI();
+      }
+
+      function computeTutAutoBlocked() {
+        const auto = new Uint8Array(16);
+        const rCnt = new Uint8Array(4), cCnt = new Uint8Array(4), gCnt = new Uint8Array(4);
+        for (let i = 0; i < 16; i++) {
+          if (tutManual[i] === 2) {
+            const r = (i / 4) | 0, c = i % 4;
+            rCnt[r]++; cCnt[c]++; gCnt[TUT_REGIONS[i]]++;
+            for (let dr = -1; dr <= 1; dr++) {
+              for (let dc = -1; dc <= 1; dc++) {
+                if (dr === 0 && dc === 0) continue;
+                const nr = r + dr, nc = c + dc;
+                if (nr >= 0 && nr < 4 && nc >= 0 && nc < 4) auto[nr * 4 + nc] = 1;
+              }
+            }
+          }
+        }
+        for (let i = 0; i < 16; i++) {
+          if (tutManual[i] === 2) { auto[i] = 0; continue; }
+          const r = (i / 4) | 0, c = i % 4;
+          if (rCnt[r] >= 1 || cCnt[c] >= 1 || gCnt[TUT_REGIONS[i]] >= 1) auto[i] = 1;
+        }
+        return auto;
+      }
+
+      function updateTutPracticeUI() {
+        const auto = computeTutAutoBlocked();
+        const rCnt = new Uint8Array(4), cCnt = new Uint8Array(4), gCnt = new Uint8Array(4);
+        const queens = [];
+        for (let i = 0; i < 16; i++) {
+          if (tutManual[i] === 2) {
+            queens.push(i);
+            rCnt[(i / 4) | 0]++;
+            cCnt[i % 4]++;
+            gCnt[TUT_REGIONS[i]]++;
+          }
+        }
+
+        let err = false;
+        for (let k = 0; k < 4; k++) {
+          if (rCnt[k] > 1 || cCnt[k] > 1 || gCnt[k] > 1) err = true;
+        }
+        for (let i = 0; i < queens.length; i++) {
+          for (let j = i + 1; j < queens.length; j++) {
+            const r1 = (queens[i] / 4) | 0, c1 = queens[i] % 4;
+            const r2 = (queens[j] / 4) | 0, c2 = queens[j] % 4;
+            if (Math.abs(r1 - r2) <= 1 && Math.abs(c1 - c2) <= 1) err = true;
+          }
+        }
+
+        const els = tutPracticeBoardEl.children;
+        for (let i = 0; i < 16; i++) {
+          const el = els[i];
+          if (!el) continue;
+          el.innerHTML = "";
+          el.classList.toggle("mini-hint-src", Boolean(tutHintInfo && tutHintInfo.srcSet.has(i)));
+          el.classList.toggle("mini-hint-tgt", Boolean(tutHintInfo && tutHintInfo.cell === i));
+          if (tutManual[i] === 2) {
+            el.textContent = "👑";
+          } else if (tutManual[i] === 1) {
+            const sp = document.createElement("span");
+            sp.className = "mini-x";
+            sp.textContent = "×";
+            el.appendChild(sp);
+          } else if (auto[i] === 1) {
+            const sp = document.createElement("span");
+            sp.className = "mini-x auto";
+            sp.textContent = "×";
+            el.appendChild(sp);
+          }
+        }
+
+        const solved = !err && queens.length === 4 &&
+          rCnt.every(v => v === 1) && cCnt.every(v => v === 1) && gCnt.every(v => v === 1);
+
+        if (solved) {
+          tutHintInfo = null;
+          tutPracticeStatusEl.textContent = "🎉 완벽해요! 이제 실전 게임을 즐길 준비가 되었습니다!";
+          tutPracticeStatusEl.className = "mini-status ok";
+          tutPracticeStatusEl.style.color = "";
+        } else if (err) {
+          tutPracticeStatusEl.textContent = "⚠️ 같은 줄·구역 또는 인접한 칸에 👑이 겹쳤어요!";
+          tutPracticeStatusEl.className = "mini-status";
+          tutPracticeStatusEl.style.color = "#E60026";
+        } else if (!tutHintInfo) {
+          tutPracticeStatusEl.textContent = `현재 👑 ${queens.length}/4개 배치됨 (막히면 '연습 힌트' 클릭!)`;
+          tutPracticeStatusEl.className = "mini-status";
+          tutPracticeStatusEl.style.color = "";
+        }
+      }
+
+      btnTutHint.addEventListener("click", () => {
+        const auto = computeTutAutoBlocked();
+        const hint = findLogicalHint(TUT_REGIONS, TUT_GEO, tutManual, auto);
+        if (hint) {
+          tutHintInfo = { cell: hint.cell, srcSet: new Set(hint.sourceCells || []) };
+          const label = hint.unitInfo ? hint.unitInfo.label : "";
+          tutPracticeStatusEl.textContent = `💡 ${label}${hint.msgTail}`;
+          tutPracticeStatusEl.className = "mini-status";
+          tutPracticeStatusEl.style.color = "#D97706";
+          updateTutPracticeUI();
+        } else {
+          tutPracticeStatusEl.textContent = "⚠️ 잘못 배치된 👑 또는 ×가 없는지 확인하고 다시 풀기를 눌러보세요!";
+        }
+      });
+
+      (function bindTutPracticeEvents() {
+        let pActive = false, pMode = null, pTouchId = null, pStartIdx = -1, pLastIdx = -1, pSX = 0, pSY = 0, pDragged = false, pAction = "addX", pVisited = new Set(), pAuto = null, pLastTE = 0;
+
+        function getTutCell(cx, cy) {
+          const rect = tutPracticeBoardEl.getBoundingClientRect();
+          if (cx < rect.left || cx >= rect.right || cy < rect.top || cy >= rect.bottom) return -1;
+          const c = Math.floor(((cx - rect.left) / rect.width) * 4);
+          const r = Math.floor(((cy - rect.top) / rect.height) * 4);
+          return (r >= 0 && r < 4 && c >= 0 && c < 4) ? r * 4 + c : -1;
+        }
+
+        function applyTutDrag(idx) {
+          if (idx < 0 || pVisited.has(idx)) return;
+          pVisited.add(idx);
+          if (pAction === "addX" && tutManual[idx] === 0 && (!pAuto || pAuto[idx] === 0)) tutManual[idx] = 1;
+          else if (pAction === "removeX" && tutManual[idx] === 1) tutManual[idx] = 0;
+        }
+
+        function startP(mode, cx, cy, tid = null) {
+          const idx = getTutCell(cx, cy);
+          if (idx === -1) return;
+          pActive = true; pMode = mode; pTouchId = tid; pStartIdx = idx; pLastIdx = idx; pSX = cx; pSY = cy; pDragged = false;
+          pVisited.clear(); pAuto = computeTutAutoBlocked();
+          pAction = tutManual[idx] === 1 ? "removeX" : (tutManual[idx] === 2 ? "none" : "addX");
+        }
+
+        function moveP(cx, cy) {
+          if (!pActive) return;
+          const cur = getTutCell(cx, cy);
+          if (!pDragged) {
+            if ((cur !== -1 && cur !== pStartIdx) || Math.hypot(cx - pSX, cy - pSY) >= 12) {
+              pDragged = true;
+              tutHintInfo = null;
+              applyTutDrag(pStartIdx);
+              if (cur !== -1) { applyTutDrag(cur); pLastIdx = cur; }
+              updateTutPracticeUI();
+            }
+            return;
+          }
+          if (cur !== -1 && cur !== pLastIdx) {
+            applyTutDrag(cur);
+            pLastIdx = cur;
+            updateTutPracticeUI();
+          }
+        }
+
+        function endP() {
+          if (!pActive) return;
+          const wasD = pDragged, idx = pStartIdx;
+          pActive = false; pMode = null; pTouchId = null; pAuto = null;
+          if (!wasD && idx !== -1) {
+            tutHintInfo = null;
+            const auto = computeTutAutoBlocked();
+            tutManual[idx] = (tutManual[idx] === 0 && auto[idx] === 1) ? 2 : (tutManual[idx] + 1) % 3;
+            updateTutPracticeUI();
+          }
+        }
+
+        tutPracticeBoardEl.addEventListener("touchstart", (e) => {
+          e.preventDefault(); pLastTE = performance.now();
+          const t = e.changedTouches[0];
+          if (t) startP("touch", t.clientX, t.clientY, t.identifier);
+        }, { passive: false });
+        tutPracticeBoardEl.addEventListener("touchmove", (e) => {
+          if (!pActive || pMode !== "touch") return;
+          e.preventDefault();
+          const t = Array.from(e.changedTouches).find(x => x.identifier === pTouchId) || e.touches[0];
+          if (t) moveP(t.clientX, t.clientY);
+        }, { passive: false });
+        tutPracticeBoardEl.addEventListener("touchend", (e) => {
+          if (!pActive || pMode !== "touch") return;
+          e.preventDefault(); pLastTE = performance.now(); endP();
+        }, { passive: false });
+        tutPracticeBoardEl.addEventListener("touchcancel", () => { pActive = false; }, { passive: false });
+
+        tutPracticeBoardEl.addEventListener("mousedown", (e) => {
+          if (performance.now() - pLastTE < 700 || e.button !== 0) return;
+          e.preventDefault(); startP("mouse", e.clientX, e.clientY);
+        });
+        window.addEventListener("mousemove", (e) => { if (pActive && pMode === "mouse") moveP(e.clientX, e.clientY); });
+        window.addEventListener("mouseup", () => { if (pActive && pMode === "mouse") endP(); });
+      })();
+
+      function renderAllTutorialBoards() {
+        renderTutStep1();
+        renderTutStep2();
+        renderTutPracticeBoard();
+      }
+
+      let tutStepIdx = 0;
+
+      function updateTutorialStepUI() {
+        tutSteps.forEach((el, idx) => el.classList.toggle("active", idx === tutStepIdx));
+        tutDots.forEach((el, idx) => el.classList.toggle("active", idx === tutStepIdx));
+        btnTutPrev.disabled = tutStepIdx === 0;
+        btnTutNext.textContent = tutStepIdx === tutSteps.length - 1 ? "게임 시작하기 🎉" : "다음 →";
+      }
+
+      function openTutorial(step = 0) {
+        tutStepIdx = step;
+        renderAllTutorialBoards();
+        updateTutorialStepUI();
+        tutorialModalEl.classList.add("active");
+      }
+
+      function closeTutorial() {
+        tutorialModalEl.classList.remove("active");
+        try { localStorage.setItem(STORAGE_TUTORIAL_KEY, "1"); } catch (e) {}
+      }
+
+      btnTutorial.addEventListener("click", () => openTutorial(0));
+      btnCloseTutorial.addEventListener("click", closeTutorial);
+      tutorialModalEl.addEventListener("click", (e) => { if (e.target === tutorialModalEl) closeTutorial(); });
+      btnTutPrev.addEventListener("click", () => {
+        if (tutStepIdx > 0) { tutStepIdx--; updateTutorialStepUI(); }
+      });
+      btnTutNext.addEventListener("click", () => {
+        if (tutStepIdx < tutSteps.length - 1) { tutStepIdx++; updateTutorialStepUI(); }
+        else { closeTutorial(); }
+      });
+      btnTutReset.addEventListener("click", () => {
+        tutManual.fill(0);
+        tutHintInfo = null;
+        updateTutPracticeUI();
+      });
+
+      // ==================== 설정 & 메인 컨트롤 이벤트 ====================
+      btnSettings.addEventListener("click", () => {
+        applySettingsToUI();
+        settingsModalEl.classList.add("active");
+      });
+      btnCloseSettings.addEventListener("click", () => settingsModalEl.classList.remove("active"));
+      settingsModalEl.addEventListener("click", (e) => { if (e.target === settingsModalEl) settingsModalEl.classList.remove("active"); });
+      btnDownloadHtml.addEventListener("click", downloadSelfAsHtml);
+
+      toggleDarkMode.addEventListener("change", () => {
+        settings.darkMode = toggleDarkMode.checked;
+        saveSettings();
+        applySettingsToUI();
+        refreshBoardColors();
+        if (activeHintObject) renderHintStatus(activeHintObject);
+        renderAllTutorialBoards();
+      });
+
+      modeBtns.forEach(btn => {
+        btn.addEventListener("click", () => startNewGame(Number(btn.dataset.q), null));
+      });
+
+      diffBtns.forEach(btn => {
+        btn.addEventListener("click", () => startNewGame(null, btn.dataset.diff));
+      });
+
+      btnUndo.addEventListener("click", handleUndo);
+      btnRedo.addEventListener("click", handleRedo);
+      btnReset.addEventListener("click", handleReset);
+      btnHint.addEventListener("click", handleHint);
+      btnNewGame.addEventListener("click", () => startNewGame(null, null));
+      btnWinNewGame.addEventListener("click", () => startNewGame(null, null));
+
+      loadSettings();
+      applySettingsToUI();
+      resetTut2();
+      requestAnimationFrame(syncBoardSize);
+
+      // 항상 1개 모드 + 쉬움 난이도로 시작
+      startNewGame(1, "easy");
+
+      try {
+        if (!localStorage.getItem(STORAGE_TUTORIAL_KEY)) {
+          openTutorial(0);
+        }
+      } catch (e) {}
+    })();
+  </script>
+</body>
+</html>
