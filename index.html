@@ -1440,8 +1440,9 @@
           return                           { N, Q, diffKey, minReg: 2, maxReg: 22, maxRow: 7, forbidForced: false };
         }
         if (Q === 2) {
-          if (diffKey === "easy")   return { N, Q, diffKey, minReg: 3, maxReg: 16, maxRow: 5, forbidForced: false };
-          if (diffKey === "medium") return { N, Q, diffKey, minReg: 4, maxReg: 15, maxRow: 4, forbidForced: false };
+          // 2개 모드: 쉬움·중간은 구역 크기 제한을 넓혀 후보가 더 빨리 나오게 하고, 어려움은 기존 조건(구역 5~15, 한 줄 집중 4)을 유지한다.
+          if (diffKey === "easy")   return { N, Q, diffKey, minReg: 2, maxReg: 20, maxRow: 7, forbidForced: false };
+          if (diffKey === "medium") return { N, Q, diffKey, minReg: 2, maxReg: 20, maxRow: 7, forbidForced: false };
           return                           { N, Q, diffKey, minReg: 5, maxReg: 15, maxRow: 4, forbidForced: true };
         }
         if (diffKey === "easy")   return { N, Q, diffKey, minReg: 5, maxReg: 21, maxRow: 7, forbidForced: false };
@@ -2058,7 +2059,7 @@
         return true;
       }
 
-      function solveCount(regOfCell, geo, limit = 2, fixedQueens = null, maxNodes = 8000, fixedXs = null) {
+      function solveCount(regOfCell, geo, limit = 2, fixedQueens = null, maxNodes = 8000, fixedXs = null, deadline = 0) {
         const { N, Q, CELLS, TARGET, IS_TOUCHING } = geo;
         const units = buildUnits(regOfCell, geo);
         const initState = new Int8Array(CELLS);
@@ -2082,6 +2083,8 @@
 
         function dfs(state) {
           if (count >= limit || ++nodes > maxNodes) return;
+          // 시간 제한: 3퀸 모드에서 한 번의 검사가 수십 초 걸려 화면이 멈추는 것을 막는다.
+          if (deadline && (nodes & 7) === 0 && performance.now() > deadline) { nodes = maxNodes + 1; return; }
           if (!propagateState(state, units, geo)) return;
 
           let totalQ = 0;
@@ -2190,8 +2193,10 @@
         for (let i = 0; i < CELLS; i++) regCells[reg[i]].push(i);
 
         const maxSteps = geo.Q === 3 ? 95 : 75;
+        const deadline = performance.now() + (geo.Q === 3 ? 1000 : geo.Q === 2 ? 700 : 500);
         for (let step = 0; step < maxSteps; step++) {
-          const res = solveCount(reg, geo, 2, null, geo.Q === 3 ? 10000 : 8000);
+          if (performance.now() > deadline) return null;
+          const res = solveCount(reg, geo, 2, null, geo.Q === 3 ? 10000 : 8000, null, deadline);
           if (res.aborted || res.count === 0) return null;
           if (res.count === 1) return reg;
 
@@ -2361,25 +2366,107 @@
 
       function matchesDifficulty(stats, diffKey, Q) {
         if (!stats.solvable) return { exact: false, score: 0 };
-        if (diffKey === "easy") {
-          const exact = stats.tier2Count === 0 && stats.tier3Count === 0 && stats.step0Queens >= Q;
-          const score = (stats.tier3Count === 0 ? 10 : 0) + (stats.tier2Count === 0 ? 5 : 0) + Math.min(stats.step0Queens, 4);
+        if (Q === 1) {
+          if (diffKey === "easy") {
+            const exact = stats.tier2Count === 0 && stats.tier3Count === 0 && stats.step0Queens >= Q;
+            const score = (stats.tier3Count === 0 ? 10 : 0) + (stats.tier2Count === 0 ? 5 : 0) + Math.min(stats.step0Queens, 4);
+            return { exact, score };
+          }
+          if (diffKey === "medium") {
+            const exact = stats.tier3Count === 0 && stats.tier2Count >= 1 && stats.step0Queens <= Q * 2;
+            const score = (stats.tier3Count === 0 ? 10 : 0) + (stats.tier2Count >= 1 ? 5 : 0) + (stats.step0Queens <= Q * 2 ? 3 : 0);
+            return { exact, score };
+          }
+          // '매우 어려움': 가정 후 모순 찾기(3단계 추론)가 3번 이상 필요한 퍼즐만 인정한다.
+          const exact = stats.step0Queens === 0 && stats.tier3Count >= 3;
+          const score = (stats.step0Queens === 0 ? 10 : 0) + Math.min(stats.tier2Count + stats.tier3Count, 6) + Math.min(stats.tier3Count, 3) * 2;
           return { exact, score };
+        }
+        // 2개·3개 모드: 3단계 추론(가정 후 모순 찾기) 횟수로 난이도를 가른다.
+        //  쉬움   = 가정 추론 0번 + 시작부터 퀸이 충분히 확정됨
+        //  어려움 = 시작 확정 퀸이 거의 없고 가정 추론이 많이 필요함 (2개 모드 10번, 3개 모드 25번 이상)
+        //  중간   = 그 사이
+        const hardT3 = Q === 2 ? 10 : 25;
+        const easyOk = stats.tier3Count === 0 && stats.step0Queens >= Q;
+        const hardOk = stats.step0Queens <= (Q === 3 ? 1 : 0) && stats.tier3Count >= hardT3;
+        if (diffKey === "easy") {
+          const score = (stats.tier3Count === 0 ? 10 : 0) + Math.min(stats.step0Queens, 4) - Math.min(stats.tier3Count, 20) * 0.2;
+          return { exact: easyOk, score };
         }
         if (diffKey === "medium") {
-          const exact = stats.tier3Count === 0 && stats.tier2Count >= 1 && stats.step0Queens <= Q * 2;
-          const score = (stats.tier3Count === 0 ? 10 : 0) + (stats.tier2Count >= 1 ? 5 : 0) + (stats.step0Queens <= Q * 2 ? 3 : 0);
+          const exact = !easyOk && !hardOk && stats.step0Queens <= Q * 2;
+          const score = (easyOk || hardOk ? 0 : 10) + (stats.step0Queens <= Q * 2 ? 3 : 0) - Math.abs(stats.tier3Count - hardT3 / 2) * 0.1;
           return { exact, score };
         }
-        // 1개 모드의 '매우 어려움'은 가정 후 모순 찾기(3단계 추론)가 3번 이상 필요한 퍼즐만 인정한다.
-        const exact = Q === 1
-          ? (stats.step0Queens === 0 && stats.tier3Count >= 3)
-          : (stats.step0Queens === 0 && (stats.tier2Count + stats.tier3Count >= 1));
-        const score = (stats.step0Queens === 0 ? 10 : 0) + Math.min(stats.tier2Count + stats.tier3Count, 6) + (Q === 1 ? Math.min(stats.tier3Count, 3) * 2 : 0);
-        return { exact, score };
+        const score = (stats.step0Queens === 0 ? 10 : 0) + Math.min(stats.tier3Count, hardT3) * 0.5;
+        return { exact: hardOk, score };
+      }
+
+      // 3개 모드(13×13)는 브라우저에서 퍼즐을 만드는 데 5~30초가 걸리고 난이도도 맞추기 어렵다.
+      // 미리 만들어 난이도(쉬움·중간·매우 어려움)별로 검증해 둔 퍼즐을 쓰고, 뒤집기·돌리기와 구역 번호 섞기로 변화를 준다.
+      // 글자 하나 = 구역 번호 하나 (a=0 … m=12), 169글자 = 13×13 칸.
+      const BANK_Q3 = {
+              "easy": [
+                      "cccaaaabbbdddccaaaaaabddddccccaaaabdeddcccaaaaeeeeddjjjhhaeeeeeedjljjhaheeeeddjljjhhhgggggdjlkjhiiiigggdllkkkiiiiiggdllkkiiiiiifffllliiiiimfffflllllmmmmffffllllmmmmmmfff",
+                      "fffgihhaaaaaafffgiihhhaaaafffggihllllaafffggiiblllaaffeggiiblllabffeddiibbbbbbeeeediiiijbbbeeeedkkiijjbbeceddkkiijjjjcceddkkkkmjjmccccdkmmmmmmmcccddkkmmmmmmccdddddmmmmmm",
+                      "iiffffffddkkkigggffhhddddkigggfhheeeddkiigifihheeddkjiiifihhhedkkjjiiiihhhekkkjjjiihhhlllkkjjjiimmmlllkkcjbbbbmmmmllkcccbbbammmllkcccbbaammmaakccbbbaaamaaaaccccbbaaaaaaa",
+                      "ddaaaaaccbbbbddaaaehccccbbddaeeehhccbbbdaaaeehhccbffdddaaahhhhbffddiijjhhhhbffddiijjjjkkbbfdddijjiikkffflliiiiiikfffgllllmkikkkffglllmmkkkkkffglllmmkmkggffgllmmmmmmmgggg",
+                      "ccccccbbaaaaacdddbbbbbaaaaccddeebbbafffccddebbbaafffccceeebbagfffcccebbbgagiffllcchhhgagifflllchhggagiiimllhhhhgggiiimmlkkkkggiiiimmmkkjkggiijjmmmmkjjjjjiijmmmkkkkkkjjjj",
+                      "fffffffhhhaaagffffffhhaaaagggfhhhhhaabbggfffhhhaabbbggkkffeeeeeebjkkkleeeeddeejkkkllllllddejkklllmmmlddejkmllmmmmlddejkmmmmmmcccdejiiimmiccccdcjjiiiiiicccccjjjiiiiiccccc",
+                      "aaaaacddddddfaaabacccdddffaaabaccaadfffaabbaaaadddgghbbbbbeeeddggheeeeeeedddgghhhheeedddggghhiiikkkkkgggjhhiikkkklggmjjhhikkkllgmmjjhjillllllmmjjjjjlllmmmmmjjjjjjjmmmmmm",
+                      "aaaaddccccbbbaaaaddddcbbebaacccdcccbbeeaaacccckkbbeeaacccckkkbbbellccjjjjkkbeellljjjjjeeeeellliiiihhheeelllifiiiheeegllliffiihhhgglmlmfffihhggglmmmmfffffgggmmmmmmffffggg",
+                      "ffeeebbbbbaaafeeeggghbbaaaffeffgghbbaaaffffggghbbaaafiifggghhaaaciiigggghhaaaciiiiigkkhacccijkkkkkkkccccijjkjkkkkcccdiijjjkkkkllcdimjjjmmllllddmmjjjmmllllddmmmmmmmlldddd",
+                      "cccbaaaaaddddbcbbbaaaaaddebcbbbbbaffddebbbaaaaafffdebbaagagffffdebbggggghddddegggggghhddiiemmmmmmhhiiiiemmmlllhhiiieemmmlllhhiieeemmklkhhiijejjmkkkkkhijjjjjmmkkkhhhhhjjj",
+                      "aaaaaaacccbbbaaaaeeecbbbbbaaafffecddbbbaaafeeeddddbbaaafeeeggddbbkkffeeggddbbbkkkfkggddhhhhmlkkkkgggghhhmlllkkgjgjhhhmlmlkkjjjjhhhmmmlkjjiiiiihmmllljjjiiiiillllljjjjiiii",
+                      "bbccccaaaaaeebbccccaaadaeebbbcfcfaddaaebbbcfffaddkaebbbcfffddjkeeggfffjjjjjkeeggffjjjjkkkeegggggiikklleeggggiiihklleehhgggihhkllllhhgiiihhklmlmhhhhihhkkkmlmhhhhhhmmmmmmm"
+              ],
+              "medium": [
+                      "ccaaabbbeeeddccaaaabbeeeedccaaahbbggeddcchahhbgggeddcchhhhgggeeddchhgggggfeeddhhhgfffffeejdiiigffmlljjjjiiigffmljjjjjiigggfmljjjjjiiimmmmljjjjkiimmmmmllkkkkiiimmmmkkkkkk",
+                      "ddffffaaaaaabddeeefaaaabbbdddeefffaaaabmdddefffffabbmdldelfffaaacmmllllllcccccmmllllkkkkkccmmlllkkkkkcccmllljjkkkkccgmmlhjjkjjgggghhhhhjjjggggghhjjjjiiiiggghhhhiiiiggggg",
+                      "bbbbfaaaacddebffffaaaacddebffffahaccdeegfffffhhccddegfgffhhhhcdeegggffhhhicdeegjgggghhicccegjjgglhhiiccegjjkgliiiiiiekjjkllillmmeekjjkllilllmmmkjkkkllllmmmmkkkkkklllmmmm",
+                      "accccccbbbbbeaaaciibbbbbdeaaaciibbddddeacccciiidddeecccciiifffffekciiiiiffffeekllijijjfgggekklijjjjfggeekklijjjffgghekklljlmmfgghhkkllllmmmmgghkllllmmmhhgghklllmmmmmhhhh",
+                      "fffeeeeeeddddhhffffedddccchhhgfffffddcchghgffffddcccighgfffddcccmigggjjkkdmmcmiigggjkkkmmmmigggjjkkkmmmmiiijjjjjkkmmaiiijbbbjjkaaalliibbbbaaaaaliibbbbbbaaaalllbbbbaaaaaa",
+                      "aaaaaacccccedbbaaacceeeeedbbbbaccccedddbbbaaaaeeeeediiiiaaaeeeeedfiiiaahehhgddffiiihhhhhggdffijhhhhgggggfiijjjhhgggggfijjjjjjlggggiiimlllllkkkgmmmmlllllkkkkmmmmmmllllkkk",
+                      "ccccccbbbaaaadccccbbbbalaaddcccggbaallldddgcgbbblllldddgggbjbllljddeggggjbjlljfeeeegejbjlljffffeeejjjjjjeffeehejjiikkeeeehhjjjjiikmmmmhhhhhhikkmmmmmhiihiikkmmmmhhiiiiiik",
+                      "ddeeeebbbbbbacddddeebaabbacceeeebbabbaaccceeebbaaaakccfeeebaakakkcffeegggakkkkfffffggggllkkfhhfhggjlllkkffhhhhhjlllkmhfhhhjjjlmmmmhhhiijijllmmmhhiiiiiillllmhhiiiiiilllmm",
+                      "aabbbbbcccdddaabbbbccccdddeaaabbbccddddeaggggbcccdddeaaaaggffffddeeeaaaggfffddejaaggghhffddejjjghhhhkkdljjjjghhihkklljmmjgghikkllljjmmmhhiiklllmmmmmhhiiklllmmmmmmhiiklll",
+                      "eeeeeddccaaaaedddddcccabbaedddfccccaabbeeeffccccaabbekkjfcfaaaabgekkjffffffaggkkkjjiiiifgggkkjjjlliifgggkkjllliiiggggkklllllhiiiggkmmllllhiihggmmmmmllhhhhhgmmmmmllhhhhgg",
+                      "bbaaaadcccccfbbaaaaddccccfbaaaadddcccffbbeeeedddffffbbeeedddfffffgghhedddfffffggghhddkkjjjfggghhdkkjjjllghhhhikkjjjllghhhhikkmjlllgiiihikkmmmmlgiiiiikkkmmllgggiikkkmmmll",
+                      "fecaaaaabbbbbfeccccaaaabbbfeeeccaaaadddffeeccccaaaddfffeciccaddddffffiiccdddddfffiiijjddggdhfiiiijjjgggghhiiiikkjgggghhiillkjjjmmmlhhhllkkjjmmmllllllkkkjmmmlllllljjjjmmm"
+              ],
+              "hard": [
+                      "cccbbbbbaaaaacccbbbbbaaaaacccbbbdddaaghcfbbeedaaagghcfbbeddddaghhcffeeeggdgghhcffeeeeggghhhcifffjeghhhhhiiiijjejjjlhhiiiijjjjjmllhikkiiimmmmlllkkkmmmmmlllllkkkkmmmmlllll",
+                      "eeeeeffiiiiiieeeeefffhihiiddddeeefhhhiiddddddffffhhicccccdffffhiicccggdggahhhhcbgggggaaahhhcbbmllaaajjjjbbbmlllaajjjjbbmmmllaaajkkbmmmlllaakjjkbmmmmllkkkjjkmmmllllkkkkkk",
+                      "eeeefffmmmmmmggeeffffllmmmgeeeefllllmmmgggeeffllmmbbhhgkkkkllmmmbhgggkkkllbbbbhhigkkkllbaabhiigkjjjbbbabhiigjjdjbddaahigggjddddaaahigjjjdcddaaahijjjjdccdccahhhddddccccca",
+                      "aaabbbbbbffffaaabbbbbmffffaaaakbmmmffdfaaakkmmmmddddakkkkmmmmdcdcjkikkkmmmmcdcjiikklmmllcccjiiilllllgggcjiiilggllgegcjjiihgggggeecjjjihhhhegeccjjiiihhheeeccjiiiihheeeecc",
+                      "bbcccccggggggbbbbccccghhggbbabccccghgggbbaddcccchhhhaaadddddchhhifaaaedddhhhiifaaeeldlllllifaaaellllliiifafeeelllliiifffeeelllliiimmmmkkkkkjiijmmmkkkkjjjjjjmmmmkkkkjjjjj",
+                      "dccccccaaaaabdfcceeccaaabbdfeeeeccccaabdffeeecgccaabddffggggbcabbddfggghhbbbbiddffghhhkkkbidddfghkkkkkkidlllhhhkkkkkimmmlhhhjkkkiimmllllljjjjjimmlmmljjjjjjimmmmmjjjjiiii",
+                      "ccccccfffffggccccccfffggggcdcceefffffggdddeeeeffhhhgbdddeeeffhhhgbddddemlllhhhbbbmmmmllliiibmmmmllllliiibmmmllllliiiibbbklkkkljiijbaakkkjjjjjijbaakkkkjjjjjjbaaaakkkkkjjj",
+                      "jjjjjjaaaabbbjjjjjaaaabbbbjjjjjjccacbbbkkjijccccccbbkkiiiicccdddbkkiifcccdddebkiiifcddddeebkkigfffdddeeelligggffeeeeellllgggfffeeellllmmggeeehhllmmmmmhhhehhlmmmmmmhhhhhh",
+                      "aaabbbbdddddgaabbbbddddddgaaaabbdddeeggccaaabbbbeeggccaaiiiibegghccaiibbbbegghcccjiiiifeeghkcjjjiifffehhkkkjjjfffeehhkkkjjjffmmhhhkkklllffmmhhhkkklllffmmmmhkkkklllmmmmmh",
+                      "bbbaaaggfffffbbbbaagggffffcbbbaggggffffccaaaaggghhifcaaaaaghhhiiicaaaahghihiiiccdhhhhhiiijiccdddhkhjijjjdddddkkjjjjllddddkkkjjlllldeeekkjjllllmeeeekkjjmmmmmeeeeekjjmmmmm",
+                      "cccccceeeeeffcccccceeeffffbbbbeeeeeffffbbabbdddddfggbbabbddddfffgaaaabbbbdflggaahkkbbddllggaahhkkkkdllggaahhhmkkkkllgiihhhmmkkkllliihjhhmmkmlllijjjjjjmmmllliiiijjjjmmmll",
+                      "aaaaabblllkkkaaababcllkkkkaabbbbcllkjjkbbbcbbcllkjjjbbbccccllkmjjbdccccclkkmmjddccccmmkkmmjdddggggmmmmmjeedgffggmmhjjeddgffffhhhjjeffffefhhihijefffeehhiihijeeeeeehhiiiij"
+              ]
+      };
+      const bankLast = {};
+
+      function pickBankPuzzle(diffKey) {
+        const list = BANK_Q3[diffKey] || BANK_Q3.easy;
+        let idx = (Math.random() * list.length) | 0;
+        if (list.length > 1 && idx === bankLast[diffKey]) idx = (idx + 1 + ((Math.random() * (list.length - 1)) | 0)) % list.length;
+        bankLast[diffKey] = idx;
+        const base = Uint8Array.from(list[idx], ch => ch.charCodeAt(0) - 97);
+        const moved = transformGrid(base, 13, (Math.random() * 5) | 0);
+        const perm = shuffle(Array.from({ length: 13 }, (_, i) => i));
+        return moved.map(v => perm[v]);
       }
 
       function generatePuzzleAsync(modeQ, diffKey, token, callback) {
+        if (modeQ === 3) {
+          setTimeout(() => { if (token === activeGenToken) callback(pickBankPuzzle(diffKey), false); }, 60);
+          return;
+        }
         const cfg = getPuzzleConfig(modeQ, diffKey);
         const geo = getGeo(cfg.N, cfg.Q);
         const startTime = performance.now();
@@ -2403,7 +2490,7 @@
           try {
             while (performance.now() - chunkStart < 22) {
               if (token !== activeGenToken) return;
-              if (performance.now() - startTime >= GEN_TIMEOUT_MS) {
+              if (performance.now() - startTime >= (window.__timeout || (cfg.Q === 3 ? 9000 : cfg.Q === 2 ? 5000 : GEN_TIMEOUT_MS))) {
                 fallbackNow();
                 return;
               }
